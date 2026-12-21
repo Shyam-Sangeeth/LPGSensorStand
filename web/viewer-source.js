@@ -80,15 +80,6 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
     g.strokeStyle = "#a9a49b"; g.lineWidth = 6; g.strokeRect(0, 0, w, h);
   });
   tile.wrapS = tile.wrapT = THREE.RepeatWrapping; tile.repeat.set(1800 / 600, 1800 / 600);
-  // perfboard: 2.54 mm grid of tinned pads, 10 px per mm (x across, y along)
-  const perf = (wmm, hmm, base) => tex(wmm * 10, hmm * 10, (g, w, h) => {
-    g.fillStyle = base; g.fillRect(0, 0, w, h);
-    for (let x = (w % 25.4) / 2 + 12.7; x < w; x += 25.4)
-      for (let y = (h % 25.4) / 2 + 12.7; y < h; y += 25.4) {
-        g.fillStyle = "#c9b57a"; g.beginPath(); g.arc(x, y, 8, 0, 7); g.fill();
-        g.fillStyle = "#1a1a1a"; g.beginPath(); g.arc(x, y, 4.5, 0, 7); g.fill();
-      }
-  });
   const label = (w, h, bg, lines) => tex(w, h, (g) => {
     g.fillStyle = bg; g.fillRect(0, 0, w, h);
     for (const [txt, x, y, size, col, rot = 0, weight = 600] of lines) {
@@ -275,8 +266,10 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
     c.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     cellWires.push([cx, cy]);
   }
-  // a small joining board under the board, near the box: the twelve cell wires join here, four go on to the HX711
-  tbox(root, 24, 20, 1.6, pcbEdge, std(0xffffff, { map: perf(24, 20, "#2b6e3f") }), 150, -32, -BT - 0.8);
+  // under the board, near the box, the cells' wires are soldered together and covered with heat-shrink:
+  // the same-colour ends join around the square and the four centres go on to J3
+  const shrink = std(0x1c1d1f, { roughness: 0.55 });
+  [-26, -30.5, -35, -39.5].forEach((y) => add(root, new THREE.CylinderGeometry(1.9, 1.9, 20, 16).rotateZ(Math.PI / 2), shrink, 150, y, -19.4));
   const cellCols = [COL.red, COL.white, COL.black];
   cellPos.forEach(([cx, cy], n) => {
     const s = Math.sign(cy), px = 140 + n * 5.5;
@@ -291,7 +284,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
       wire(pts, col, 0.45);
     });
   });
-  // four wires from the joining board to J3's E+, E-, A-, A+ (on to the HX711 through the PCB): along the bracket's
+  // four wires from the joins to J3's E+, E-, A-, A+ (on to the HX711 through the PCB): along the bracket's
   // groove, up the plate's hole and the board's notch, into J3's openings, which face the notch
   const X = PX + 2.8, Xc = PX + 0.8, Yh = 63 - PY;     // where the sensor's and the cells' wires come up, through the hole and the notch
   [COL.red, COL.black, COL.white, COL.green].forEach((col, k) => {
@@ -351,7 +344,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
       root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
       msg.remove();
       update(true);
-    }).catch(() => { msg.textContent = "The 3D model couldn't load. Reload the page to try again."; });
+    }).catch(() => { msg.textContent = (window.lpgLang ? window.lpgLang.L : String)("The 3D model couldn't load. Reload the page to try again."); });
 
   // state: t = how far the cylinder is lowered (0 lifted, 1 set down), e = pulled apart (0 to 1)
   const ui = { cyl: document.getElementById("vcyl"), cut: document.getElementById("vcut"), exp: document.getElementById("vexp"),
@@ -364,7 +357,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
     const lift = (1 - t) * 90;                                  // cylinder height above its seated position
     const push = Math.min(reach, Math.max(0, reach - lift));    // how far its bottom pushes the sensor down
     const cupZ = cupLow - push;
-    ui.state.textContent = t === 0 ? "lifted off" : push >= reach ? "set down" : push > 0 ? "touching" : "lowering";
+    ui.state.textContent = (window.lpgLang ? window.lpgLang.L : String)(t === 0 ? "lifted off" : push >= reach ? "set down" : push > 0 ? "touching" : "lowering");
     cyl.position.z = lift; cyl.visible = ui.show.checked;
     const see = ui.see.checked;
     for (const m of cylMats) { m.transparent = see; m.opacity = see ? 0.16 : 1; m.depthWrite = !see; m.needsUpdate = true; }
@@ -380,6 +373,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
     wires.visible = ui.cab.checked;
   }
   for (const el of [ui.cyl, ui.cut, ui.exp, ui.show, ui.see, ui.cab]) el.addEventListener("input", () => update(false));
+  document.addEventListener("lpg-lang", () => update(false));   // the status word follows the language switch
   document.getElementById("vreset").addEventListener("click", home);
 
   const size = () => { const w = box.clientWidth, hgt = box.clientHeight; renderer.setSize(w, hgt, false); renderer.domElement.style.width = "100%"; renderer.domElement.style.height = "100%"; camera.aspect = w / hgt; camera.updateProjectionMatrix(); };

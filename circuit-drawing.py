@@ -178,7 +178,7 @@ L([(x0, y0), (x0, 424), (470, 424), (470, 480), (576, 480)], WIRE_RED, 2.5)   # 
 L([(x1, y0), (x1, 432), (440, 432), (440, 600), (576, 600)], WIRE_RED, 2.5)   # cell 2 -> A+
 L([(x1, y1), (500, y1), (500, 520), (576, 520)], WIRE_RED, 2.5)                # cell 3 -> E-
 L([(x0, y1), (x0, 684), (540, 684), (540, 560), (576, 560)], WIRE_RED, 2.5)   # cell 4 -> A-
-T(20, 712, "Red: each cell's centre wire. The twelve wires join on a small board under the stand; four go on to J3, then the HX711.", cls="cd-s", style=f"fill:{MUTE}")
+T(20, 712, "Red: each cell's centre wire. The twelve wires are soldered together under the stand; four go on to J3, then the HX711.", cls="cd-s", style=f"fill:{MUTE}")
 
 style = ("<style>.cd-t,.cd-s,.cd-b{font-family:Inter,system-ui,'Segoe UI',sans-serif;fill:currentColor}"
          ".cd-s{font-size:12.5px}.cd-b{font-size:14px;font-weight:600}</style>")
