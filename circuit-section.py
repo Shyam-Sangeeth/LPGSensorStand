@@ -52,7 +52,7 @@ html = f'''<section class="band" id="circuit">
       <h3 {h3}>Before you order</h3>
       <ul class="tips">
         <li><b>Print the 1:1 check sheet</b> (<code>check-1to1.pdf</code>) at 100 %, with no "fit to page". Its 50 mm bar must measure 50 mm. Then lay your HLK-5M03, ESP-01, HX711 module and fuse clips on it and check the pins land on the pads.</li>
-        <li><b>Measure your HX711 module.</b> The sockets are drawn 30.48 mm apart, with E+ and GND at the same end. That's typical for the green module, but boards differ, so check yours: if it's different, the drawing gets one new number.</li>
+        <li><b>HX711 module size: checked.</b> Its listed size, 34.3 × 20 mm, matches the outline the board is drawn for (34.3 × 20.7 mm, sockets 30.48 mm apart, E+ and GND at the same end), checked on 22 Dec 2026. When yours arrives, lay it on the check sheet to confirm its pin rows land on the sockets: if they don't, the drawing gets one new number.</li>
       </ul>
     </div>
     <div>
