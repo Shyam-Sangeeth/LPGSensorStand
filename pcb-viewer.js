@@ -46,7 +46,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
       parts.matrix.set(1000, 0, 0, -60, 0, 0, -1000, 25, 0, 1000, 0, 0, 0, 0, 0, 1);
       scene.add(parts);
       new GLTFLoader().load("pcb.glb", (g) => { parts.add(g.scene); if (msg) msg.remove(); },
-        undefined, () => { if (msg) msg.textContent = "The 3D board couldn't load. Reload the page to try again."; });
+        undefined, () => { if (msg) msg.textContent = (window.lpgLang ? window.lpgLang.L : String)("The 3D board couldn't load. Reload the page to try again."); });
       // its top face: KiCad's top view, on the outline with the notch and the four holes
       const outline = new THREE.Shape([[0, 0], [58, 0], [58, 8], [68, 8], [68, 0], [120, 0], [120, 50], [0, 50]].map(([x, y]) => new THREE.Vector2(x, y)));
       for (const [x, y] of [[3.5, 3.5], [116.5, 3.5], [3.5, 46.5], [116.5, 46.5]]) { const p = new THREE.Path(); p.absarc(x, y, 1.6, 0, Math.PI * 2, true); outline.holes.push(p); }
