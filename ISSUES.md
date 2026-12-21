@@ -1,7 +1,7 @@
 # Issues
 
-This project has no GitHub repository yet. When it gets one, file each entry below as an issue and put its number in
-place of "Not filed yet".
+The issues are on GitHub: https://github.com/Shyam-Sangeeth/lpg-sensor-stand/issues. This file keeps the log from
+before the repo existed, with each entry's issue number. New bugs and improvements go straight to GitHub.
 
 ## Clip the PCB and the lid into the box instead of screwing them (enhancement)
 
@@ -14,7 +14,7 @@ mains inside. The bracket stays screwed to the MDF. Sizes are the `clip` and `li
 
 Done on 2026-12-22 (box_pcb, lid_pcb, box_perfboard and lid_perfboard STLs re-exported). Not printed or test-fitted yet.
 
-Not filed yet.
+Filed as #1 (closed).
 
 ## Report whether the cylinder is seated, for Home Assistant (enhancement)
 
@@ -28,7 +28,7 @@ shows as not seated.
 
 Done on 2026-12-22. The sketch hasn't been compiled (no Arduino CLI on this PC).
 
-Not filed yet.
+Filed as #2 (closed).
 
 ## Show the PCB box in the 3D viewer and the box drawings (enhancement)
 
@@ -42,7 +42,7 @@ alternative.
 
 Done on 2026-12-22.
 
-Not filed yet.
+Filed as #3 (closed).
 
 ## Redesign the stand for the IMPRINT 1.2 x 12 x 52 mm spring (enhancement)
 
@@ -58,7 +58,7 @@ the user's cylinder (assumes about 10 working coils).
 Done on 2026-12-22 (cup.stl and spring_housing.stl re-exported). Still to check: the spring must squash flat to under
 20.4 mm for the lowest cylinders (B = 5); count its coils when it arrives.
 
-Not filed yet.
+Filed as #4 (closed).
 
 ## The fitting steps don't fix the sensor into the cup (documentation)
 
@@ -71,7 +71,7 @@ Found in a question from the user on 2026-12-22.
 Fixed on 2026-12-22: a new fitting step puts 3 or 4 dots of hot glue or neutral-cure silicone between the sensor's side
 and the pocket wall, off the face and out from under it.
 
-Not filed yet.
+Filed as #5 (closed).
 
 ## Weighing and wiring sections still describe the ESP32 on perfboard as the build (documentation)
 
@@ -86,7 +86,7 @@ Fixed on 2026-12-22: the HX711 plugs into the PCB's sockets, the load-cell wires
 DT and SCK are noted as wired on the board, calibration points to the ESP-01's web page, the drawing says ESP-01, the
 circuit intro names the ESP32 version, and the sensor wiring section says J1 does it on the PCB.
 
-Not filed yet.
+Filed as #6 (closed).
 
 ## Write the software side of the docs (enhancement)
 
@@ -100,7 +100,7 @@ sketch and Home Assistant YAML, the firmware-upload sentence in the box's safety
 `web/archive/index-with-software.html`; the ESP-01 sketch is in `firmware/lpg_esp01/`. The generators
 (`circuit-section.py`, `weigh-drawings.py`) no longer produce those parts.
 
-Not filed yet.
+Filed as #7.
 
 ## Put the fuse on the PCB (enhancement)
 
@@ -114,7 +114,7 @@ preferred; the kit (out of stock on 2026-12-22) is probably fast-blow.
 
 Done on 2026-12-22 (Gerbers, drill, check sheet, BOM, renders and the page updated). Not ordered or tested.
 
-Not filed yet.
+Filed as #8 (closed).
 
 ## Gerber download and an interactive 3D PCB on the page (enhancement)
 
@@ -126,7 +126,7 @@ check sheet and the BOM.
 
 Done on 2026-12-22.
 
-Not filed yet.
+Filed as #9 (closed).
 
 ## Gerber view on the page (enhancement)
 
@@ -141,7 +141,7 @@ bottom, mask off, zoomed, light and dark.
 
 Done on 2026-12-22.
 
-Not filed yet.
+Filed as #10 (closed).
 
 ## Shopping list on the page (enhancement)
 
@@ -154,7 +154,7 @@ buy locally. The list lives in `shopping-list.csv`; `shopping-list.py` builds `s
 
 Done on 2026-12-22.
 
-Not filed yet.
+Filed as #11 (closed).
 
 ## Page describes only the ESP-01 PCB build, with the load-cell feet as standard (documentation)
 
@@ -181,7 +181,7 @@ each changed section looked at in light and dark.
 
 Done on 2026-12-22.
 
-Not filed yet.
+Filed as #12 (closed).
 
 ## Remove files the ESP-01 PCB build no longer needs (enhancement)
 
@@ -198,7 +198,7 @@ by default. weigh-drawings.py now rebuilds the page's current weighing section e
 
 Done on 2026-12-22.
 
-Not filed yet.
+Filed as #13 (closed).
 
 ## robu order settings, part previews and PETG colours on the page (enhancement)
 
@@ -216,4 +216,11 @@ links both robu services. Built by order-settings.py. Checked in headless Edge.
 
 Done on 2026-12-22.
 
-Not filed yet.
+Filed as #14 (closed).
+
+## Publish the project on GitHub and serve the build guide with GitHub Pages (enhancement)
+
+Repo: Shyam-Sangeeth/lpg-sensor-stand. `publish-pages.sh` builds the `gh-pages` branch from `web/` and the downloads;
+GitHub Pages serves it at https://shyam-sangeeth.github.io/lpg-sensor-stand/. Done on 2026-12-22.
+
+Filed as #15 (closed).
