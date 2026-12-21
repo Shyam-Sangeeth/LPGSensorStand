@@ -1,0 +1,15 @@
+Ref,Qty,Part,Footprint / notes
+U1,1,"HLK-5M03, 230 V AC to 3.3 V, 5 W (Hi-Link)",4 pins; pin 3 -Vo and pin 4 +Vo per Hi-Link datasheet V2.8
+F1,1,"Glass fuse 5 x 20 mm, 1 A, 250 V (a slow-blow T1A if you can get one), in 2 fuse clips for 5 x 20 mm (robu.in R260424, legs 5.3 mm apart)",in the live wire after J2; the clips go into slotted pads: solder them with the fuse clipped in so it sets their spacing
+RV1,1,"Varistor 10D561K (560 V, 10 mm disc)",7.5 mm lead pitch; Hi-Link lists it as required
+J2,1,"Screw terminal, 2-pin, 5.08 mm pitch (Phoenix MKDS 1,5/2-5,08 or similar)",mains cord: live (brown) to pin 2, neutral (blue) to pin 1
+C1,1,"220 uF electrolytic, 10 V or more, 6.3 mm dia, 2.5 mm pitch",Hi-Link recommends 100-220 uF; stripe (-) to the square-pad side marked GND
+C2,1,"100 nF ceramic disc, 5 mm pitch",
+"R1, R2",2,"4.7 kOhm 1/4 W resistor, mounted standing (2.54 mm)",I2C pull-ups
+R3,1,"10 kOhm 1/4 W resistor, mounted standing (2.54 mm)",ESP-01 RST pull-up
+J1,1,"JST XH 4-pin header, 2.5 mm pitch, straight (B4B-XH-A, or the header from a ""2.54 mm"" JST XH kit)","sensor cable, pins from the top: 1 3V3, 2 GND, 3 SCL, 4 SDA; join the XH kit cable to the sensor's 1.25 mm lead"
+J3,1,"Screw terminal, 4-pin, 3.5 mm pitch (Phoenix PT 1,5/4-3,5-H or similar)",load cells E+ E- A- A+
+U2,1,"2 x 4 female header, 2.54 mm",socket for the ESP-01 / ESP-01S
+U3A,1,"1 x 6 female header, 2.54 mm",HX711 module: E+ E- A- A+ B- B+
+U3B,1,"1 x 4 female header, 2.54 mm",HX711 module: GND DT SCK VCC
+-,0,"(no screws)",the 3.2 mm corner holes go over the pins on the box's posts; clips hold the board down

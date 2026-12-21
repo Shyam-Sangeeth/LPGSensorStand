@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+*.before-*
+pcb/*.kicad_prl
+pcb/*-backups/
+pcb/fp-info-cache

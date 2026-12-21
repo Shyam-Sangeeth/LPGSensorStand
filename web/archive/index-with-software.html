@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LPG level sensor setup</title>
+<meta name="claude:search" content="A labelled cut-away diagram of an LPG gas cylinder with an ultrasonic liquid-level sensor glued to the outside of its bottom with epoxy, showing the sound path up through the liquid and back, a 3D-printed spring-loaded stand with a grease well that holds the sensor against any cylinder set on it so cylinders can be swapped, an interactive 3D model of the stand that can be rotated, cut open and pulled apart, dimensioned cross-section drawings of each printed part, the sensor cable's route through the stand with fitting steps, and an Arduino sketch to read it over I2C. A printed electronics box that hangs on the board's edge holds an ESP32 on a perfboard and an HLK-5M03 mains power module in a separate bay, shown in a top view and a side section. At the end, a second method: a weighing platform on four half-bridge load cells and an HX711, with printed holders, a wiring diagram for the four cells and a sketch. Also a wiring table with wire colours for the sensor's four I2C wires to an ESP32 or Arduino, and mounting steps. Like a datasheet application note or installation guide.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1419);--ink:light-dark(#10161c,#e8edf2);--mute:light-dark(#5a6570,#9aa6b2);--line:light-dark(#d5dbe1,#2c3640);
+  --red:light-dark(#c8102e,#e2384f);--steel:light-dark(#8b949c,#6d7780);--liq:light-dark(#cfe6f7,#1d3a52);--vap:light-dark(#f4f8fb,#141c24);--wave:light-dark(#1565c0,#5aa9f0);--gel:light-dark(#f2b705,#f2c94c);--panel:light-dark(#f3f6f8,#161e26)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.05;margin:0 0 12px}
+h1{font-size:clamp(30px,4.4vw,48px)}h2{font-size:clamp(24px,3vw,32px)}
+p{margin:0 0 12px;max-width:68ch}
+.lead{color:var(--mute);font-size:17px}
+.hero{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+svg{max-width:100%;height:auto;display:block}
+svg text{font:13px Inter,sans-serif;fill:currentColor}
+svg .sm{font-size:12px;fill:var(--mute)}
+svg .b{font-weight:600}
+figure{margin:0}figcaption{color:var(--mute);font-size:14px;margin-top:10px}
+ol.steps{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:12px;counter-reset:s}
+ol.steps li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:start;counter-increment:s}
+ol.steps li::before{content:counter(s);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--wave);color:#fff;font-weight:600;font-size:14px}
+.panel{background:var(--panel)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px)}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--mute);font-size:14px}
+td:first-child{font-weight:600}
+.note{font-size:14px;color:var(--mute);margin-top:12px}
+ul.tips{padding-left:20px;margin:0}ul.tips li{margin-bottom:8px}
+.scroll{overflow-x:auto}.vctl{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin-top:14px}.vctl label{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}.vctl input[type=checkbox]{width:20px;height:20px;accent-color:var(--red)}.vctl .slide{flex:1 1 280px}.vctl input[type=range]{flex:1;accent-color:var(--red);min-width:120px}.vctl button{min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;cursor:pointer}#vstate{color:var(--mute);min-width:6.5em}.secgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;margin-top:20px;max-width:940px}.secgrid figure{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px}.secgrid .cap{font-size:15px;margin-bottom:8px}.secgrid svg text{font-size:2.1px;fill:currentColor}.secgrid svg text.sm{font-size:1.9px;fill:var(--mute)}#box svg text.wood,#weigh svg text.wood{fill:#2a1c10}.secgrid svg text.wood{font-size:1.9px;fill:#2a1c10}
+</style>
+</head>
+<body>
+
+<section class="band">
+<div class="wrap hero">
+  <figure>
+    <svg viewBox="0 0 720 640" role="img" aria-label="Cut-away of an LPG cylinder. The sensor is pressed against the outside of the cylinder's bottom with coupling gel, inside the foot ring. It sends ultrasound up through the steel and the liquid LPG; the sound bounces off the liquid surface and returns, giving the liquid height h.">
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--wave)"/></marker>
+        <marker id="dm" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+        <clipPath id="inside"><path d="M262 150 Q262 118 300 112 L460 112 Q498 118 498 150 L498 500 Q380 528 262 500 Z"/></clipPath>
+      </defs>
+
+      <!-- valve and shroud -->
+      <rect x="352" y="40" width="56" height="44" rx="6" fill="var(--steel)"/>
+      <rect x="366" y="22" width="28" height="22" rx="4" fill="var(--steel)"/>
+      <path d="M300 112 L300 70 Q300 56 316 56 L444 56 Q460 56 460 70 L460 112" fill="none" stroke="var(--red)" stroke-width="10"/>
+
+      <!-- contents -->
+      <g clip-path="url(#inside)">
+        <rect x="250" y="100" width="260" height="420" fill="var(--vap)"/>
+        <path d="M250 300 Q290 294 330 300 T410 300 T510 300 L510 520 L250 520 Z" fill="var(--liq)"/>
+      </g>
+      <path d="M252 300 Q290 294 330 300 T410 300 T508 300" fill="none" stroke="var(--wave)" stroke-width="2"/>
+
+      <!-- cylinder wall with domed bottom (pushed in) -->
+      <path d="M256 150 Q256 112 300 106 L460 106 Q504 112 504 150 L504 506 Q380 534 256 506 Z" fill="none" stroke="var(--red)" stroke-width="12" stroke-linejoin="round"/>
+
+      <!-- foot ring -->
+      <path d="M262 506 L262 572 L300 572 L300 498" fill="var(--red)" stroke="var(--red)" stroke-width="4"/>
+      <path d="M498 506 L498 572 L460 572 L460 498" fill="var(--red)" stroke="var(--red)" stroke-width="4"/>
+      <line x1="180" y1="574" x2="600" y2="574" stroke="var(--line)" stroke-width="2"/>
+
+      <!-- sensor under the dome centre -->
+      <rect x="350" y="522" width="60" height="5" fill="var(--gel)"/>
+      <rect x="344" y="527" width="72" height="26" rx="8" fill="currentColor"/>
+      <circle cx="380" cy="540" r="6" fill="var(--bg)"/>
+      <path d="M416 542 C440 544 452 548 472 556 L540 556 Q560 556 560 576 L560 600" fill="none" stroke="currentColor" stroke-width="3"/>
+
+      <!-- sound path -->
+      <path d="M362 496 Q380 486 398 496" fill="none" stroke="var(--wave)" stroke-width="2"/>
+      <path d="M352 460 Q380 444 408 460" fill="none" stroke="var(--wave)" stroke-width="2" opacity=".75"/>
+      <path d="M344 420 Q380 400 416 420" fill="none" stroke="var(--wave)" stroke-width="2" opacity=".5"/>
+      <line x1="368" y1="508" x2="368" y2="306" stroke="var(--wave)" stroke-width="2.5" marker-end="url(#ar)"/>
+      <line x1="392" y1="306" x2="392" y2="508" stroke="var(--wave)" stroke-width="2.5" stroke-dasharray="6 5" marker-end="url(#ar)"/>
+      <text x="300" y="398" class="sm" text-anchor="end" style="fill:var(--wave)">ping</text>
+      <text x="458" y="398" class="sm" style="fill:var(--wave)">echo</text>
+
+      <!-- height dimension -->
+      <line x1="536" y1="302" x2="536" y2="516" stroke="currentColor" stroke-width="1.5" marker-start="url(#dm)" marker-end="url(#dm)"/>
+      <line x1="510" y1="300" x2="546" y2="300" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3"/>
+      <text x="548" y="392" class="b">h</text>
+      <text x="548" y="410" class="sm">liquid height</text>
+      <text x="548" y="426" class="sm">30 to 1000 mm</text>
+
+      <!-- labels -->
+      <g>
+        <line x1="408" y1="34" x2="470" y2="34" stroke="var(--line)"/><text x="476" y="38">Valve</text>
+        <line x1="262" y1="200" x2="180" y2="200" stroke="var(--line)"/><text x="174" y="196" text-anchor="end" class="b">LPG vapour</text><text x="174" y="212" text-anchor="end" class="sm">gas above the liquid</text>
+        <line x1="300" y1="360" x2="180" y2="360" stroke="var(--line)"/><text x="174" y="356" text-anchor="end" class="b">Liquid LPG</text><text x="174" y="372" text-anchor="end" class="sm">what the sensor measures</text>
+        <line x1="256" y1="270" x2="180" y2="270" stroke="var(--line)"/><text x="174" y="266" text-anchor="end">Steel wall</text><text x="174" y="282" text-anchor="end" class="sm">sound passes through it</text>
+        <line x1="352" y1="524" x2="180" y2="470" stroke="var(--line)"/><text x="174" y="466" text-anchor="end" class="b">Epoxy (AB glue)</text><text x="174" y="482" text-anchor="end" class="sm">in a foam ring, no air gap</text>
+        <line x1="344" y1="540" x2="180" y2="530" stroke="var(--line)"/><text x="174" y="526" text-anchor="end" class="b">Sensor</text><text x="174" y="542" text-anchor="end" class="sm">DYP-L062MCW, facing up</text>
+        <line x1="262" y1="562" x2="180" y2="600" stroke="var(--line)"/><text x="174" y="604" text-anchor="end">Foot ring</text><text x="174" y="620" text-anchor="end" class="sm">sensor fits inside it</text>
+        <rect x="522" y="600" width="150" height="34" rx="6" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <text x="597" y="622" text-anchor="middle" class="b">ESP32 / Arduino</text>
+        <text x="572" y="592" class="sm">4-wire I²C</text>
+      </g>
+    </svg>
+    <figcaption>Side cut-away of a domestic LPG cylinder, with the sensor glued on for good. Nothing goes inside: the sensor sits under the centre of the bottom dome, inside the foot ring. To move it between cylinders, use the spring stand below.</figcaption>
+  </figure>
+
+  <div>
+    <h1>The sensor sits outside, under the cylinder</h1>
+    <p class="lead">The DYP-L062MCW is pressed against the outside of the cylinder's bottom. It measures the height of liquid LPG by timing a sound echo through the steel, without touching the gas.</p>
+    <ol class="steps">
+      <li><span>The sensor sends an ultrasonic ping straight up through the steel bottom.</span></li>
+      <li><span>The sound crosses the liquid LPG and bounces off its surface, where liquid meets vapour.</span></li>
+      <li><span>The echo comes back down, and the sensor turns the round-trip time into the liquid height <b>h</b> in millimetres.</span></li>
+      <li><span>Your microcontroller reads <b>h</b> over I²C and works out how full the cylinder is.</span></li>
+    </ol>
+  </div>
+</div>
+</section>
+
+<section class="band" id="stand">
+<div class="wrap hero">
+  <figure>
+    <svg viewBox="0 0 800 520" role="img" aria-label="Cross-section of the stand with a cylinder on it. A board on feet carries four guide blocks around the cylinder's foot ring and, in the centre, a sleeve. Inside the sleeve a spring pushes a cup up; the sensor sits in the cup face up, and the cup's rim forms a well of silicone grease around the sensor's face. The cylinder's weight presses the face onto the lowest point of its bottom. The cable runs down through the spring and a hole in the board.">
+      <defs>
+        <marker id="dm2" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+        <clipPath id="body2"><path d="M202 40 L558 40 L558 280 Q380 356 202 280 Z"/></clipPath>
+      </defs>
+      <!-- cylinder, cut away -->
+      <g clip-path="url(#body2)"><rect x="190" y="30" width="380" height="330" fill="var(--liq)"/></g>
+      <path d="M196 20 L196 280 Q380 360 564 280 L564 20" fill="none" stroke="var(--red)" stroke-width="12" stroke-linejoin="round"/>
+      <text x="380" y="140" text-anchor="middle" class="b">Liquid LPG</text>
+      <text x="380" y="158" text-anchor="middle" class="sm">any cylinder you set down</text>
+      <rect x="180" y="292" width="16" height="108" fill="var(--red)"/>
+      <rect x="564" y="292" width="16" height="108" fill="var(--red)"/>
+      <!-- board and feet -->
+      <rect x="100" y="400" width="560" height="28" rx="3" fill="#b8895a"/>
+      <rect x="112" y="428" width="30" height="14" rx="3" fill="currentColor"/><rect x="618" y="428" width="30" height="14" rx="3" fill="currentColor"/>
+      <rect x="374" y="400" width="12" height="28" fill="var(--bg)"/>
+      <!-- guide blocks with lead-in chamfer -->
+      <path d="M150 400 L150 366 L168 366 L176 374 L176 400 Z" fill="var(--steel)"/>
+      <path d="M610 400 L610 366 L592 366 L584 374 L584 400 Z" fill="var(--steel)"/>
+      <!-- sleeve: flange, walls, top lip -->
+      <rect x="296" y="392" width="168" height="8" fill="var(--wave)" opacity=".85"/>
+      <rect x="327" y="334" width="6" height="58" fill="var(--wave)" opacity=".85"/>
+      <rect x="427" y="334" width="6" height="58" fill="var(--wave)" opacity=".85"/>
+      <rect x="327" y="334" width="13" height="6" fill="var(--wave)" opacity=".85"/>
+      <rect x="420" y="334" width="13" height="6" fill="var(--wave)" opacity=".85"/>
+      <!-- spring -->
+      <polyline points="380,400 368,397 392,393 368,389 392,385 368,381 392,377 368,373 392,369 368,365 392,361 368,357 380,354" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+      <!-- cup: collar + upper body, with spring seat and pocket -->
+      <path d="M334 372 L334 364 L340 364 L340 324 L346 324 L346 344 L414 344 L414 324 L420 324 L420 364 L426 364 L426 372 L410 372 L410 354 L350 354 L350 372 Z" fill="var(--gel)" opacity=".0"/>
+      <path d="M334 372 L334 364 L340 364 L340 324 L346 324 L346 344 L374 344 L374 354 L367 354 L367 361 L362 361 L362 372 Z" fill="#e8742c"/>
+      <path d="M426 372 L426 364 L420 364 L420 324 L414 324 L414 344 L386 344 L386 354 L393 354 L393 361 L398 361 L398 372 Z" fill="#e8742c"/>
+      <!-- grease in the well and on the face -->
+      <rect x="346" y="324" width="68" height="4" fill="var(--gel)"/>
+      <rect x="362" y="317" width="36" height="3" fill="var(--gel)"/>
+      <!-- sensor puck -->
+      <rect x="346" y="328" width="68" height="16" rx="2" fill="#2b2f33" stroke="currentColor" stroke-width="1"/>
+      <rect x="362" y="320" width="36" height="8" rx="2" fill="#2b2f33" stroke="currentColor" stroke-width="1"/>
+      <!-- cable down the middle and under the board -->
+      <path d="M380 344 L380 440 Q380 462 400 462 L600 462" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="2 0"/>
+      <rect x="600" y="448" width="120" height="30" rx="6" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <text x="660" y="468" text-anchor="middle" class="b">Box</text>
+
+      <!-- measurements -->
+      <line x1="180" y1="498" x2="580" y2="498" stroke="currentColor" stroke-width="1.5" marker-start="url(#dm2)" marker-end="url(#dm2)"/>
+      <line x1="180" y1="406" x2="180" y2="506" stroke="var(--line)"/><line x1="580" y1="406" x2="580" y2="506" stroke="var(--line)"/>
+      <text x="380" y="516" text-anchor="middle"><tspan class="b">A</tspan> <tspan class="sm">foot ring, outside width</tspan></text>
+      <line x1="250" y1="321" x2="250" y2="398" stroke="currentColor" stroke-width="1.5" marker-start="url(#dm2)" marker-end="url(#dm2)"/>
+      <line x1="240" y1="320" x2="362" y2="320" stroke="var(--line)" stroke-dasharray="3 3"/>
+      <text x="242" y="364" text-anchor="end" class="b">B</text>
+
+      <!-- labels -->
+      <line x1="398" y1="318" x2="628" y2="250" stroke="var(--line)"/><text x="634" y="246" class="b">Grease well</text><text x="634" y="262" class="sm">around the sensor's face</text>
+      <line x1="414" y1="336" x2="628" y2="296" stroke="var(--line)"/><text x="634" y="292" class="b">Sensor, face up</text><text x="634" y="308" class="sm">in the printed cup</text>
+      <line x1="433" y1="352" x2="628" y2="338" stroke="var(--line)"/><text x="634" y="334" class="b">Sleeve</text><text x="634" y="350" class="sm">lip stops the cup</text>
+      <line x1="404" y1="380" x2="628" y2="380" stroke="var(--line)"/><text x="634" y="376" class="b">Spring</text><text x="634" y="392" class="sm">cable runs through it</text>
+      <line x1="150" y1="380" x2="96" y2="340" stroke="var(--line)"/><text x="90" y="330" text-anchor="end" class="b">Guide</text><text x="90" y="346" text-anchor="end" class="sm">block ×4</text>
+      <line x1="180" y1="320" x2="96" y2="290" stroke="var(--line)"/><text x="90" y="280" text-anchor="end">Foot</text><text x="90" y="296" text-anchor="end" class="sm">ring</text>
+      <text x="104" y="418" class="sm" style="fill:#3a2a1a">MDF board</text>
+    </svg>
+    <figcaption>The stand with a cylinder on it. Lift the cylinder off and the spring raises the sensor until its face stands 29 mm above the board; set the next one down and its weight presses the sensor back onto the bottom, through the grease. It takes any cylinder whose bottom is 5 to 27 mm off the floor.</figcaption>
+  </figure>
+
+  <div>
+    <h2>A stand that holds the sensor and its grease</h2>
+    <p>Four printed parts and a spring. The sensor sits face up in a cup whose rim stands 2 mm below the face, so a ring of silicone grease or Vaseline stays around the face instead of running off. Only the face touches the steel.</p>
+    <h3 style="font:600 18px Inter,sans-serif;margin:18px 0 8px">Parts</h3>
+    <ul class="tips">
+      <li><b>Cup</b> (printed): holds the sensor and the grease. A notch and a channel take the cable to a 9 mm centre hole, big enough for the plug.</li>
+      <li><b>Sleeve</b> (printed): a flange that screws onto the board and a tube that hangs through a 54 mm hole in it. The flange is the lip that stops the cup when no cylinder is on it, and at 3 mm it's the only part above the board, so even a cylinder that sits very low lands on it, never on the sensor.</li>
+      <li><b>Spring housing</b> (printed): screws under the board over the tube's end and carries the spring in a guide tube, 13 mm inside, that keeps it from bending sideways. The tube slides up into a recess under the cup as a cylinder pushes the cup down. A groove in its floor leads the cable out sideways, so nothing hangs below it; it reaches 19.5 mm under the board.</li>
+      <li><b>Guide blocks ×4</b> (printed): screwed around the foot ring, with a slope that lets the cylinder slide into place. They're made for a 300 mm foot ring, so yours (269 mm) has about 15 mm of play each side, which the sensor doesn't mind.</li>
+      <li><b>Spring</b> (bought): IMPRINT compression spring, 1.2 mm wire, 12 mm outside, 52 mm long, a pack of 2 (one is a spare). The sensor&rsquo;s plug goes through its 9.6 mm middle. It presses the sensor up with roughly 1 kg with no cylinder and 3 kg under yours. It must squash flat to under 20 mm for the lowest cylinders: count its coils, since 13 coils &times; 1.2 mm is 16 mm. Another spring works if you set its size in <code>lpg-stand.scad</code> (<code>spring</code>) and print the cup and housing again.</li>
+      <li><b>Board:</b> 16 &times; 16 in (406 mm) MDF, 17 mm thick, sealed all over (see <a href="#baseplate">Base plate</a> for every hole and how to seal it), on the load-cell feet at the end of this page, which weigh the cylinder too, or on plain feet. The spring housing hangs 19.5 mm below the board, so with the load-cell feet a 60 mm square of the same MDF goes under each holder, lifting the board 41 mm off the floor and leaving about 22 mm under the housing. Plain feet should be at least 35 mm tall for the same room. A 54 mm hole in the centre takes the sleeve.</li>
+      <li><b>Extension cable</b>: the sensor's lead is only 140 mm, ending in a 1.25 mm 4-pin plug. With the <a href="#pcb">PCB</a>, the extension&rsquo;s other end is a JST XH 4-pin plug.</li>
+    </ul>
+    <h3 style="font:600 18px Inter,sans-serif;margin:18px 0 8px">Before you print</h3>
+    <ul class="tips">
+      <li><b>Cylinders it takes:</b> any whose bottom is 5 to 27 mm off the floor at its centre (<b>B</b>), with a foot ring up to 300 mm across. Yours: B = 17 mm, foot ring 269 mm (84.5 cm round). IS 3196 asks for at least 8 mm on a 14.2 kg cylinder (BPCL's tenders, 10 mm), but foot rings bend over the years, so old cylinders sit lower. Check B on any cylinder that looks dented at the foot.</li>
+      <li>Print in PETG if you can: it stands up to the grease and a warm kitchen.</li>
+      <li><b>Spring housing:</b> print it floor down, with supports touching the build plate under its flange only, so the guide tube grows straight up. The cup prints as it stands, collar down, with no supports.</li>
+      <li>Each swap: lift off, wipe, add a pea-sized blob of grease, set the next cylinder down.</li>
+    </ul>
+  </div>
+</div>
+</section>
+
+<section class="band" id="model">
+<div class="wrap">
+  <h2>3D model</h2>
+  <p>Drag to turn it, scroll or pinch to zoom. Move the slider to set a cylinder down and watch the spring push the sensor up against its bottom.</p>
+  <div id="view" style="position:relative;height:min(70vh,600px);border-radius:12px;overflow:hidden;background:var(--panel);touch-action:none">
+    <p id="vmsg" style="position:absolute;inset:0;display:grid;place-items:center;margin:0;color:var(--mute)">Loading the 3D model…</p>
+  </div>
+  <div class="vctl">
+    <label class="slide">Cylinder <span id="vstate">lifted off</span>
+      <input type="range" id="vcyl" min="0" max="100" value="0"></label>
+    <label><input type="checkbox" id="vcut"> Cut open</label>
+    <label><input type="checkbox" id="vexp"> Pull apart</label>
+    <label><input type="checkbox" id="vshow" checked> Show cylinder</label>
+    <label><input type="checkbox" id="vsee" checked> See-through cylinder</label>
+    <label><input type="checkbox" id="vcab" checked> Show wires</label>
+    <button id="vreset" type="button">Reset view</button>
+  </div>
+  <p class="note">Drawn with your cylinder (foot ring 269 mm, B = 17 mm) in guide blocks made for 300 mm. Printed parts are in their filament colours: blue sleeve and load-cell holders, orange cup, green guide blocks, grey box. The DYP sensor sits in the cup with its four wires (red, black, yellow, green) running down through the spring, out of the spring housing under the board and up into the box, to a JST XH plug on the PCB. Under each corner, an MDF spacer carries a holder with an aluminium load cell standing on a black printed foot; their wires meet on a small board under the edge and go up to the PCB's J3. The box is the one for the <a href="#pcb">PCB</a>, with the ESP-01 and the HX711 module plugged in and the mains cord coming in at the far end. Untick <b>See-through cylinder</b> to see the cylinder as it is, tick <b>Cut open</b> to see inside the stand, and tick <b>Pull apart</b> to lift the box's lid off.</p>
+</div>
+</section>
+
+<section class="band panel" id="sections">
+<div class="wrap">
+  <h2>Cross-sections of each part</h2>
+  <p>Each part cut through its centre, from the 3D model. Hatching marks the cut faces; sizes are in millimetres. Drawn with your cylinder (B = 17 mm); the stand takes B from 5 to 27 mm, and the guide blocks are made for a 300 mm foot ring.</p>
+<div id="baseplate" style="margin-top:24px">
+  <h3 style="font:600 20px Inter,sans-serif;margin:0 0 8px">Base plate</h3>
+  <p><b>Your board: 16 &times; 16 in (406 mm square) MDF, 17 mm thick.</b> Anything from 370 mm square up works. 16 in leaves 37 mm of board outside the guide blocks, and room for the load-cell holders in the corners, clear of the foot ring. Cut the four 60 mm spacers that go under the holders from the offcuts. 17 mm MDF bends less than 0.5 mm under a full cylinder, and the load cells weigh correctly even if it bends.</p>
+  <p><b>MDF has two weak points, so:</b></p>
+  <ul class="tips">
+    <li><b>Seal it before you fit anything.</b> Once water gets in, MDF swells and crumbles, starting at the edges and the screw holes, and kitchen floors get mopped. Give both faces and especially the four edges 2&ndash;3 coats of PU varnish or enamel paint, and put a drop of varnish in every drilled hole and let it dry before the screw goes in.</li>
+    <li><b>Never screw into its edges.</b> Screws hold well in MDF's faces but split its edges. Everything here screws into a face: the box hangs on a bracket under the board.</li>
+    <li><b>Use the screw lengths in the table.</b> The board is only 17 mm, so a screw longer than the part it holds plus about 13 mm comes out through the other face. Drill the Ø3 pilot holes first, or MDF bulges around the screw.</li>
+  </ul>
+  <figure style="margin-top:12px;max-width:940px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px"><svg viewBox="0 0 861 686" role="img" aria-label="Top view of the base plate, 406 by 406 mm, with its holes: a 54 mm hole in the centre, three sleeve screws on a 74 mm circle, two screws for each of the four guide blocks 161 mm from the centre, the four MDF spacers and load-cell holders underneath 35 mm in from each corner, two screws per spacer, and the box on the right-hand edge."><defs><marker id="bpa" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><rect x="150.0" y="90.0" width="516.1" height="516.1" fill="#c99a62" fill-opacity=".55" stroke="currentColor" stroke-width="1.6"/><circle cx="408.06399999999996" cy="348.06399999999996" r="170.9" fill="none" stroke="var(--red)" stroke-width="1.4" stroke-dasharray="7 5"/><circle cx="408.06399999999996" cy="348.06399999999996" r="54.6" fill="none" stroke="#3b74c4" stroke-width="1.4" stroke-dasharray="4 3"/><path d="M594.5 398.0 A193.0 193.0 0 0 0 594.5 298.1 L611.7 293.5 A210.8 210.8 0 0 1 611.7 402.6 Z" fill="#2e8b57" fill-opacity=".35" stroke="#2e8b57" stroke-width="1"/><path d="M458.0 161.6 A193.0 193.0 0 0 0 358.1 161.6 L353.5 144.4 A210.8 210.8 0 0 1 462.6 144.4 Z" fill="#2e8b57" fill-opacity=".35" stroke="#2e8b57" stroke-width="1"/><path d="M221.6 298.1 A193.0 193.0 0 0 0 221.6 398.0 L204.4 402.6 A210.8 210.8 0 0 1 204.4 293.5 Z" fill="#2e8b57" fill-opacity=".35" stroke="#2e8b57" stroke-width="1"/><path d="M358.1 534.5 A193.0 193.0 0 0 0 458.0 534.5 L462.6 551.7 A210.8 210.8 0 0 1 353.5 551.7 Z" fill="#2e8b57" fill-opacity=".35" stroke="#2e8b57" stroke-width="1"/><rect x="156.3" y="523.6" width="76.2" height="76.2" fill="#c99a62" fill-opacity=".5" stroke="#7a5634" stroke-width="1" stroke-dasharray="2 2"/><circle cx="222.4" cy="589.6" r="3.2" fill="var(--bg)" stroke="currentColor" stroke-width="1.3"/><circle cx="166.5" cy="533.7" r="3.2" fill="var(--bg)" stroke="currentColor" stroke-width="1.3"/><rect x="160.2" y="527.4" width="68.6" height="68.6" fill="none" stroke="#3b74c4" stroke-width="1.3" stroke-dasharray="5 3"/><path d="M188.4 561.7 h12 M194.4 555.7 v12" stroke="#3b74c4" stroke-width="1.5"/><rect x="156.3" y="96.3" width="76.2" height="76.2" fill="#c99a62" fill-opacity=".5" stroke="#7a5634" stroke-width="1" stroke-dasharray="2 2"/><circle cx="222.4" cy="162.4" r="3.2" fill="var(--bg)" stroke="currentColor" stroke-width="1.3"/><circle cx="166.5" cy="106.5" r="3.2" fill="var(--bg)" stroke="currentColor" stroke-width="1.3"/><rect x="160.2" y="100.2" width="68.6" height="68.6" fill="none" stroke="#3b74c4" stroke-width="1.3" stroke-dasharray="5 3"/><path d="M188.4 134.4 h12 M194.4 128.4 v12" stroke="#3b74c4" stroke-width="1.5"/><rect x="583.6" y="523.6" width="76.2" height="76.2" fill="#c99a62" fill-opacity=".5" stroke="#7a5634" stroke-width="1" stroke-dasharray="2 2"/><circle cx="649.6" cy="589.6" r="3.2" fill="var(--bg)" stroke="currentColor" stroke-width="1.3"/><circle cx="593.7" cy="533.7" r="3.2" fill="var(--bg)" stroke="currentColor" stroke-width="1.3"/><rect x="587.4" y="527.4" width="68.6" height="68.6" fill="none" stroke="#3b74c4" stroke-width="1.3" stroke-dasharray="5 3"/><path d="M615.7 561.7 h12 M621.7 555.7 v12" stroke="#3b74c4" stroke-width="1.5"/><rect x="583.6" y="96.3" width="76.2" height="76.2" fill="#c99a62" fill-opacity=".5" stroke="#7a5634" stroke-width="1" stroke-dasharray="2 2"/><circle cx="649.6" cy="162.4" r="3.2" fill="var(--bg)" stroke="currentColor" stroke-width="1.3"/><circle cx="593.7" cy="106.5" r="3.2" fill="var(--bg)" stroke="currentColor" stroke-width="1.3"/><rect x="587.4" y="100.2" width="68.6" height="68.6" fill="none" stroke="#3b74c4" stroke-width="1.3" stroke-dasharray="5 3"/><path d="M615.7 134.4 h12 M621.7 128.4 v12" stroke="#3b74c4" stroke-width="1.5"/><rect x="666.1" y="265.6" width="74.7" height="164.8" fill="var(--steel)" fill-opacity=".5" stroke="currentColor" stroke-dasharray="5 3"/><rect x="628.0" y="265.6" width="38.1" height="164.8" fill="var(--steel)" fill-opacity=".35" stroke="currentColor" stroke-dasharray="3 3"/><path d="M642.1 286.0 h10 M647.1 281.0 v10" stroke="currentColor" stroke-width="1.5"/><path d="M642.1 316.4 h10 M647.1 311.4 v10" stroke="currentColor" stroke-width="1.5"/><path d="M642.1 379.9 h10 M647.1 374.9 v10" stroke="currentColor" stroke-width="1.5"/><path d="M642.1 410.2 h10 M647.1 405.2 v10" stroke="currentColor" stroke-width="1.5"/><circle cx="408.1" cy="348.1" r="34.29" fill="var(--bg)" stroke="currentColor" stroke-width="1.3"/><circle cx="431.6" cy="307.4" r="3.2" fill="var(--bg)" stroke="currentColor" stroke-width="1.3"/><circle cx="361.1" cy="348.1" r="3.2" fill="var(--bg)" stroke="currentColor" stroke-width="1.3"/><circle cx="431.6" cy="388.8" r="3.2" fill="var(--bg)" stroke="currentColor" stroke-width="1.3"/><path d="M450.1 348.1 h10 M455.1 343.1 v10" stroke="#3b74c4" stroke-width="1.5"/><path d="M379.6 307.4 h10 M384.6 302.4 v10" stroke="#3b74c4" stroke-width="1.5"/><path d="M379.6 388.8 h10 M384.6 383.8 v10" stroke="#3b74c4" stroke-width="1.5"/><circle cx="610.8" cy="374.8" r="3.2" fill="var(--bg)" stroke="currentColor" stroke-width="1.3"/><circle cx="610.8" cy="321.4" r="3.2" fill="var(--bg)" stroke="currentColor" stroke-width="1.3"/><circle cx="434.8" cy="145.3" r="3.2" fill="var(--bg)" stroke="currentColor" stroke-width="1.3"/><circle cx="381.4" cy="145.3" r="3.2" fill="var(--bg)" stroke="currentColor" stroke-width="1.3"/><circle cx="205.3" cy="321.4" r="3.2" fill="var(--bg)" stroke="currentColor" stroke-width="1.3"/><circle cx="205.3" cy="374.8" r="3.2" fill="var(--bg)" stroke="currentColor" stroke-width="1.3"/><circle cx="381.4" cy="550.8" r="3.2" fill="var(--bg)" stroke="currentColor" stroke-width="1.3"/><circle cx="434.8" cy="550.8" r="3.2" fill="var(--bg)" stroke="currentColor" stroke-width="1.3"/><line x1="150.0" y1="640.1" x2="666.1" y2="640.1" stroke="currentColor" stroke-width="1" marker-start="url(#bpa)" marker-end="url(#bpa)"/><text x="408.1" y="634.1" text-anchor="middle">406</text><line x1="116.0" y1="606.1" x2="116.0" y2="90.0" stroke="currentColor" stroke-width="1" marker-start="url(#bpa)" marker-end="url(#bpa)"/><text x="0.0" y="0.0" text-anchor="middle"></text><text x="110.0" y="352.1" text-anchor="end">406</text><line x1="150.0" y1="668.1" x2="408.1" y2="668.1" stroke="currentColor" stroke-width="1" marker-start="url(#bpa)" marker-end="url(#bpa)"/><text x="279.0" y="662.1" text-anchor="middle">203 to the centre</text><line x1="150.0" y1="72.0" x2="194.4" y2="72.0" stroke="currentColor" stroke-width="1" marker-start="url(#bpa)" marker-end="url(#bpa)"/><text x="172.2" y="66.0" text-anchor="middle">35</text><line x1="194.4" y1="134.4" x2="194.4" y2="66.0" stroke="var(--mute)" stroke-width="1"/><line x1="621.7" y1="72.0" x2="666.1" y2="72.0" stroke="currentColor" stroke-width="1" marker-start="url(#bpa)" marker-end="url(#bpa)"/><text x="643.9" y="66.0" text-anchor="middle">35</text><line x1="621.7" y1="134.4" x2="621.7" y2="66.0" stroke="var(--mute)" stroke-width="1"/><line x1="621.7" y1="134.4" x2="684.1" y2="134.4" stroke="var(--mute)" stroke-width="1"/><line x1="680.1" y1="90.0" x2="680.1" y2="134.4" stroke="currentColor" stroke-width="1" marker-start="url(#bpa)" marker-end="url(#bpa)"/><text x="0.0" y="0.0" text-anchor="middle"></text><text x="686.1" y="116.2" text-anchor="start">35</text><line x1="398.1" y1="373.1" x2="400.1" y2="452.1" stroke="var(--mute)" stroke-width="1"/><text x="396.1" y="456.1" text-anchor="end" class="sm">Ø54 hole through, for the sleeve</text><line x1="359.1" y1="351.1" x2="336.1" y2="428.1" stroke="var(--mute)" stroke-width="1"/><text x="332.1" y="432.1" text-anchor="end" class="sm">3 holes on a Ø74 circle: the sleeve's flange</text><line x1="384.4" y1="142.3" x2="421.4" y2="40.0" stroke="var(--mute)" stroke-width="1"/><text x="425.4" y="44.0" text-anchor="start" class="sm">2 holes per guide block, 161 from the centre, 15° apart</text><text x="497.0" y="490.3" text-anchor="middle" class="sm" style="fill:var(--red)">your foot ring, Ø269</text><text x="658.1" y="485.7" text-anchor="end" class="sm">MDF spacer and</text><text x="658.1" y="499.7" text-anchor="end" class="sm">load-cell holder,</text><text x="658.1" y="513.7" text-anchor="end" class="sm">underneath (×4)</text><text x="703.5" y="342.1" text-anchor="middle" class="b">box</text><text x="703.5" y="360.1" text-anchor="middle" class="sm">beside</text><text x="703.5" y="374.1" text-anchor="middle" class="sm">the edge</text><text x="752.8" y="328.1" text-anchor="start" class="sm">bracket, under</text><text x="752.8" y="344.1" text-anchor="start" class="sm">the board: 4</text><text x="752.8" y="360.1" text-anchor="start" class="sm">screws, 15 in</text><text x="752.8" y="376.1" text-anchor="start" class="sm">from this edge</text></svg><figcaption>Top view, in millimetres: guide blocks for a 300 mm foot ring, on a 16 in board. Dashed: where the parts sit. The spacers, holders and box bracket go underneath: drill the spacers' screw holes (Ø4.5, countersunk on the holder's side) and mark through them.</figcaption></figure>
+  <div class="scroll"><table><thead><tr><th>Holes</th><th>Where: mm from the bottom-left corner (across, up), top face up</th><th>Size</th></tr></thead><tbody><tr><td>Centre</td><td>203, 203</td><td>Ø54, right through (a 54 mm hole saw)</td></tr><tr><td>Sleeve's flange (3), on top</td><td>222, 235 · 166, 203 · 222, 171</td><td>4 &times; 16 screws, Ø3 pilot 12 deep</td></tr><tr><td>Spring housing (3), underneath</td><td>on the same Ø74 circle, between the flange's: mark them through the housing</td><td>4 &times; 16 screws, Ø3 pilot 12 deep</td></tr><tr><td>Guide blocks (8)</td><td>363, 182 · 363, 224 · 224, 363 · 182, 363 · 44, 224 · 44, 182 · 182, 44 · 224, 44</td><td>4 &times; 25 screws, Ø3 pilot 12 deep</td></tr><tr><td>MDF spacers (8), underneath</td><td>13, 57 · 57, 13 · 13, 393 · 57, 349 · 349, 57 · 393, 13 · 349, 393 · 393, 349: 2 per spacer, centres 35 in from each corner, as seen from the top</td><td>4 &times; 30 screws, Ø3 pilot 12 deep, plus glue</td></tr><tr><td>Load-cell holders (8), into the spacers</td><td>mark the 2 screws through each holder, on the spacer's other diagonal</td><td>4 &times; 16 screws, Ø3 pilot 12 deep</td></tr><tr><td>Box bracket (4), underneath</td><td>391 across, at 154, 178, 228, 252 up: easier to mark through the bracket</td><td>4 &times; 16 screws, Ø3 pilot 12 deep</td></tr></tbody></table></div>
+  <p class="note">Mark the guide-block holes by standing the cylinder in the middle first: the blocks' inner faces should just touch its foot ring. The blocks are made for a 300 mm foot ring, so yours (269 mm) has about 15 mm of play each side.</p>
+</div>
+<!--/baseplate-->
+  <div class="secgrid">
+<figure><div class="cap"><b>Assembly</b>, no cylinder on it: the spring, standing in the housing under the board, holds the cup up against the flange. Shaded: the cylinders it takes.</div><svg viewBox="-62 -44 124 88" role="img" aria-label="Assembly cross-section with no cylinder on the stand" style="font:2.1px Inter,sans-serif;"><defs><pattern id="hatch" width="1.6" height="1.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.6" height="1.6" fill="var(--panel)"/><line x1="0" y1="0" x2="0" y2="1.6" stroke="currentColor" stroke-width="0.35"/></pattern><marker id="a" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><rect x="-62" y="0" width="35" height="17" fill="#b8895a" opacity=".85"/><rect x="27" y="0" width="35" height="17" fill="#b8895a" opacity=".85"/><path d=" M -43,-0 L -39.1,-0 L -39.1,-0.9 L -41.2398,-3 L -43,-3 z M -34.9,-0 L -26.3,-0 L -26.3,32 L -23.3,32 L -23.3,-0 L -20.3,-0  L -20.3,-3 L -32.7602,-3 L -34.9,-0.9 z M 20.3,-0 L 23.3,-0 L 23.3,32 L 26.3,32 L 26.3,-0 L 43,-0  L 43,-3 L 20.3,-3 z " fill="url(#hatch)" stroke="currentColor" stroke-width="1.4" vector-effect="non-scaling-stroke" fill-rule="evenodd"/><path d=" M -43,20 L -29.6,20 L -29.6,36.5 L 29.6,36.5 L 29.6,35 L -6,35  L -6,32 L -6.5,32 L -6.5,15.6 L -8.1,15.6 L -8.1,32 L -26.6,32  L -26.6,17 L -43,17 z M 6.5,29.99 L 8.1,29.99 L 8.1,15.6 L 6.5,15.6 z M 26.6,29.99 L 29.6,29.99 L 29.6,20 L 32.5561,20 L 34.8244,17 L 26.6,17  z M 39.1756,17 L 41.4439,20 L 43,20 L 43,17 z " fill="url(#hatch)" stroke="currentColor" stroke-width="1.4" vector-effect="non-scaling-stroke" fill-rule="evenodd"/><polyline points="5.4,32.0 -5.4,29.89090909090909 5.4,27.78181818181818 -5.4,25.672727272727272 5.4,23.563636363636363 -5.4,21.454545454545453 5.4,19.345454545454544 -5.4,17.236363636363635 5.4,15.127272727272729 -5.4,13.01818181818182 5.4,10.90909090909091 -5.4,8.8 5.4,6.690909090909091 -5.4,4.581818181818186 5.4,2.4727272727272727 -5.4,0.3636363636363633 5.4,-1.7454545454545425 -5.4,-3.854545454545452 5.4,-5.963636363636361 -5.4,-8.07272727272727 5.4,-10.18181818181818 -5.4,-12.29090909090909 5.4,-14.399999999999999" fill="none" stroke="currentColor" stroke-width="1.6" vector-effect="non-scaling-stroke"/><g transform="translate(0,4.0)"><path d=" M -23,-0 L -8.7,-0 L -8.7,-15 L -6.6,-15 L -6.6,-18.4 L -4.5,-18.4  L -4.5,-20.9 L -17.2,-20.9 L -17.2,-31 L -20,-31 L -20,-4 L -23,-4  z M 6.6,-15 L 8.7,-15 L 8.7,-0 L 23,-0 L 23,-4 L 20,-4  L 20,-18.4 L 6.6,-18.4 z " fill="url(#hatch)" stroke="currentColor" stroke-width="1.4" vector-effect="non-scaling-stroke" fill-rule="evenodd"/><g transform="translate(0,-20.9)"><path d=" M -16.9,-0 L 16.9,-0 L 16.9,-7.9 L 8.75,-7.9 L 8.75,-12.1 L -8.75,-12.1  L -8.75,-7.9 L -16.9,-7.9 z " fill="#2b2f33" stroke="currentColor" stroke-width="1.4" vector-effect="non-scaling-stroke" fill-rule="evenodd"/></g><rect x="-17.2" y="-31.0" width="8.45" height="2.2" fill="var(--gel)"/><rect x="8.75" y="-31.0" width="8.45" height="2.2" fill="var(--gel)"/></g><rect x="-60" y="-27" width="120" height="22" fill="var(--red)" opacity=".08"/><line x1="-60" y1="-17" x2="60" y2="-17" stroke="var(--red)" stroke-width="1.2" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/><text x="60" y="-18" text-anchor="end" class="sm">your cylinder's bottom (B = 17)</text><text x="60" y="-24.4" text-anchor="end" class="sm">cylinders it takes: B = 5 to 27</text><line x1="-44" y1="-5" x2="-44" y2="-27" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke" marker-start="url(#a)" marker-end="url(#a)"/><text x="-45.4" y="-15.0" text-anchor="end"></text><line x1="-52" y1="0" x2="-52" y2="-29" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke" marker-start="url(#a)" marker-end="url(#a)"/><text x="-53.4" y="-13.5" text-anchor="end">29</text><line x1="-9" y1="-29" x2="-54" y2="-29" stroke="var(--line)" stroke-width="1" vector-effect="non-scaling-stroke"/><text x="-58" y="8.5" text-anchor="start" class="wood">Board, 17 mm</text><text x="29" y="8.5" text-anchor="start" class="wood">Ø54 hole</text><text x="-60" y="-42" text-anchor="start" class="sm">Face stands at 29 with no cylinder; at the lowest it's level with the flange</text><text x="-60" y="41" text-anchor="start" class="sm">The housing reaches 19.5 mm under the board</text></svg></figure>
+<figure><div class="cap"><b>Cable route</b>, numbered in order. The cut runs through the notch, which faces the same way as the sensor's cable.</div><svg viewBox="-62 -48 124 96" role="img" aria-label="Cable route through the stand" style="font:2.1px Inter,sans-serif;"><defs><pattern id="hatch" width="1.6" height="1.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.6" height="1.6" fill="var(--panel)"/><line x1="0" y1="0" x2="0" y2="1.6" stroke="currentColor" stroke-width="0.35"/></pattern><marker id="a" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><rect x="-62" y="0" width="35" height="17" fill="#b8895a" opacity=".85"/><rect x="27" y="0" width="35" height="17" fill="#b8895a" opacity=".85"/><path d=" M -43,-0 L -39.1,-0 L -39.1,-0.9 L -41.2398,-3 L -43,-3 z M -34.9,-0 L -26.3,-0 L -26.3,32 L -23.3,32 L -23.3,-0 L -20.3,-0  L -20.3,-3 L -32.7602,-3 L -34.9,-0.9 z M 20.3,-0 L 23.3,-0 L 23.3,32 L 26.3,32 L 26.3,-0 L 43,-0  L 43,-3 L 20.3,-3 z " fill="url(#hatch)" stroke="currentColor" stroke-width="1.4" vector-effect="non-scaling-stroke" fill-rule="evenodd"/><path d=" M -43,20 L -29.6,20 L -29.6,36.5 L 29.6,36.5 L 29.6,35 L -6,35  L -6,32 L -6.5,32 L -6.5,15.6 L -8.1,15.6 L -8.1,32 L -26.6,32  L -26.6,17 L -43,17 z M 6.5,29.99 L 8.1,29.99 L 8.1,15.6 L 6.5,15.6 z M 26.6,29.99 L 29.6,29.99 L 29.6,20 L 32.5561,20 L 34.8244,17 L 26.6,17  z M 39.1756,17 L 41.4439,20 L 43,20 L 43,17 z " fill="url(#hatch)" stroke="currentColor" stroke-width="1.4" vector-effect="non-scaling-stroke" fill-rule="evenodd"/><polyline points="5.4,32.0 -5.4,29.89090909090909 5.4,27.78181818181818 -5.4,25.672727272727272 5.4,23.563636363636363 -5.4,21.454545454545453 5.4,19.345454545454544 -5.4,17.236363636363635 5.4,15.127272727272729 -5.4,13.01818181818182 5.4,10.90909090909091 -5.4,8.8 5.4,6.690909090909091 -5.4,4.581818181818186 5.4,2.4727272727272727 -5.4,0.3636363636363633 5.4,-1.7454545454545425 -5.4,-3.854545454545452 5.4,-5.963636363636361 -5.4,-8.07272727272727 5.4,-10.18181818181818 -5.4,-12.29090909090909 5.4,-14.399999999999999" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".45" vector-effect="non-scaling-stroke"/><g transform="translate(0,4.0)"><path d=" M -23,-0 L -8.7,-0 L -8.7,-15 L -6.6,-15 L -6.6,-18.4 L -4.5,-18.4  L -4.5,-20.9 L -17.2,-20.9 L -17.2,-31 L -20,-31 L -20,-4 L -23,-4  z M 6.6,-15 L 8.7,-15 L 8.7,-0 L 23,-0 L 23,-4 L 20,-4  L 20,-18.4 L 6.6,-18.4 z " fill="url(#hatch)" stroke="currentColor" stroke-width="1.4" vector-effect="non-scaling-stroke" fill-rule="evenodd"/><g transform="translate(0,-20.9)"><path d=" M -16.9,-0 L 16.9,-0 L 16.9,-7.9 L 8.75,-7.9 L 8.75,-12.1 L -8.75,-12.1  L -8.75,-7.9 L -16.9,-7.9 z " fill="#2b2f33" stroke="currentColor" stroke-width="1.4" vector-effect="non-scaling-stroke" fill-rule="evenodd"/></g></g><path d="M 15 -18.099999999999998 L 17.6 -18.099999999999998 Q 18.8 -18.099999999999998 18.8 -16.7 L 18.8 -15.7 Q 18.8 -15.599999999999998 17 -15.599999999999998 L 3 -15.599999999999998 Q 0 -15.599999999999998 0 -12.899999999999999 L 0 30.5 Q 0 33.5 4 33.5 L 36 33.5 Q 46 33.5 48 23.0 Q 50 19.0 56 19.0 L 61 19.0" stroke="#d24b3e" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="24" cy="-21.9" r="2.1" fill="#d24b3e"/><text x="24" y="-21.15" text-anchor="middle" style="font-size:2.1px;font-weight:600;fill:#fff">1</text><circle cx="24" cy="-13.399999999999999" r="2.1" fill="#d24b3e"/><text x="24" y="-12.649999999999999" text-anchor="middle" style="font-size:2.1px;font-weight:600;fill:#fff">2</text><circle cx="-56" cy="6" r="2.1" fill="#d24b3e"/><text x="-56" y="6.75" text-anchor="middle" style="font-size:2.1px;font-weight:600;fill:#fff">3</text><circle cx="-56" cy="40" r="2.1" fill="#d24b3e"/><text x="-56" y="40.75" text-anchor="middle" style="font-size:2.1px;font-weight:600;fill:#fff">4</text><circle cx="28" cy="12" r="2.1" fill="#d24b3e"/><text x="28" y="12.75" text-anchor="middle" style="font-size:2.1px;font-weight:600;fill:#fff">5</text><text x="27" y="-21.2" text-anchor="start" class="sm">out of the sensor, into the notch</text><text x="27" y="-12.7" text-anchor="start" class="sm">along the channel to the centre</text><text x="-53.5" y="6.7" text-anchor="start" class="wood">down the hole and the spring</text><text x="-53.5" y="40.7" text-anchor="start" class="sm">along the groove in the housing's floor</text><text x="31" y="12.7" text-anchor="start" class="wood">out under the board to the box</text><text x="-60" y="-44" text-anchor="start" class="sm">With no cylinder on it. The cable moves up to 26 mm with the cup, so leave slack under the board.</text></svg></figure>
+<figure><div class="cap"><b>Cup from above</b>: the notch and channel lead the cable from the sensor's side to the centre hole.</div><svg viewBox="-30 -26 60 52" role="img" aria-label="Top view of the cup" style="font:2.1px Inter,sans-serif;max-width:440px;margin:0 auto"><defs><pattern id="hatch" width="1.6" height="1.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.6" height="1.6" fill="var(--panel)"/><line x1="0" y1="0" x2="0" y2="1.6" stroke="currentColor" stroke-width="0.35"/></pattern><marker id="a" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><circle cx="0" cy="0" r="23" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/><circle cx="0" cy="0" r="20" fill="#e8742c" opacity=".9" stroke="currentColor" stroke-width="1.4" vector-effect="non-scaling-stroke"/><circle cx="0" cy="0" r="17.2" fill="var(--bg)" stroke="currentColor" stroke-width="1.4" vector-effect="non-scaling-stroke"/><rect x="0" y="-2.5" width="20.5" height="5" fill="var(--panel)" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke"/><circle cx="0" cy="0" r="4.5" fill="var(--panel)" stroke="currentColor" stroke-width="1.4" vector-effect="non-scaling-stroke"/><circle cx="0" cy="0" r="16.9" fill="none" stroke="var(--mute)" stroke-width="1" stroke-dasharray="2 1.5" vector-effect="non-scaling-stroke"/><circle cx="0" cy="0" r="8.75" fill="none" stroke="var(--mute)" stroke-width="1" stroke-dasharray="2 1.5" vector-effect="non-scaling-stroke"/><path d="M 17.4 0 L 3 0 Q 0 0 0 0" stroke="#d24b3e" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" stroke-dasharray="3 2"/><text x="0" y="-11.5" text-anchor="middle" class="sm">sensor (dashed)</text><text x="12" y="6.8" text-anchor="middle" class="sm">channel</text><text x="0" y="24.6" text-anchor="middle" class="sm">notch 5 wide</text><line x1="20" y1="2.5" x2="12" y2="22" stroke="var(--mute)" stroke-width="1" vector-effect="non-scaling-stroke"/><text x="-6" y="1" text-anchor="end" class="sm">Ø9 hole</text></svg></figure>
+<figure><div class="cap"><b>Cup</b>, with the sensor and grease in place. The cut runs through the cable notch, so the right-hand wall is open there.</div><svg viewBox="-62 -44 124 54" role="img" aria-label="Cup cross-section" style="font:2.1px Inter,sans-serif;"><defs><pattern id="hatch" width="1.6" height="1.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.6" height="1.6" fill="var(--panel)"/><line x1="0" y1="0" x2="0" y2="1.6" stroke="currentColor" stroke-width="0.35"/></pattern><marker id="a" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><path d=" M -23,-0 L -8.7,-0 L -8.7,-15 L -6.6,-15 L -6.6,-18.4 L -4.5,-18.4  L -4.5,-20.9 L -17.2,-20.9 L -17.2,-31 L -20,-31 L -20,-4 L -23,-4  z M 6.6,-15 L 8.7,-15 L 8.7,-0 L 23,-0 L 23,-4 L 20,-4  L 20,-18.4 L 6.6,-18.4 z " fill="url(#hatch)" stroke="currentColor" stroke-width="1.4" vector-effect="non-scaling-stroke" fill-rule="evenodd"/><g transform="translate(0,-20.9)"><path d=" M -16.9,-0 L 16.9,-0 L 16.9,-7.9 L 8.75,-7.9 L 8.75,-12.1 L -8.75,-12.1  L -8.75,-7.9 L -16.9,-7.9 z " fill="#2b2f33" stroke="currentColor" stroke-width="1.4" vector-effect="non-scaling-stroke" fill-rule="evenodd"/></g><rect x="-17.2" y="-31.0" width="8.45" height="2.2" fill="var(--gel)"/><rect x="8.75" y="-31.0" width="8.45" height="2.2" fill="var(--gel)"/><rect x="-8.75" y="-33.6" width="17.5" height="0.6" fill="var(--gel)"/><line x1="-23" y1="3.5" x2="23" y2="3.5" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke" marker-start="url(#a)" marker-end="url(#a)"/><text x="0.0" y="7.1" text-anchor="middle">Ø46 collar</text><line x1="-20" y1="-37.5" x2="20" y2="-37.5" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke" marker-start="url(#a)" marker-end="url(#a)"/><text x="0.0" y="-39.1" text-anchor="middle">Ø40</text><line x1="-20" y1="-31.0" x2="-20" y2="-38.0" stroke="var(--line)" stroke-width="1" vector-effect="non-scaling-stroke"/><line x1="20" y1="-31.0" x2="20" y2="-38.0" stroke="var(--line)" stroke-width="1" vector-effect="non-scaling-stroke"/><line x1="-27" y1="0" x2="-27" y2="-31.0" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke" marker-start="url(#a)" marker-end="url(#a)"/><text x="-28.4" y="-14.5" text-anchor="end">31</text><line x1="-23" y1="0" x2="-28" y2="0" stroke="var(--line)" stroke-width="1" vector-effect="non-scaling-stroke"/><line x1="-20" y1="-31.0" x2="-28" y2="-31.0" stroke="var(--line)" stroke-width="1" vector-effect="non-scaling-stroke"/><line x1="26" y1="0" x2="26" y2="-4" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke" marker-start="url(#a)" marker-end="url(#a)"/><text x="27.4" y="-1.0" text-anchor="start">4</text><line x1="-10" y1="-28.0" x2="-38" y2="-22.0" stroke="var(--mute)" stroke-width="1" vector-effect="non-scaling-stroke"/><text x="-38.5" y="-21.0" text-anchor="end" class="sm">Pocket Ø34.4 × 10.1</text><text x="-38.5" y="-18.5" text-anchor="end" class="sm">sensor sits on its floor</text><line x1="14" y1="-32.0" x2="30" y2="-36.0" stroke="var(--mute)" stroke-width="1" vector-effect="non-scaling-stroke"/><text x="30.5" y="-36.0" text-anchor="start" class="sm">Grease well 2.2 deep,</text><text x="30.5" y="-33.5" text-anchor="start" class="sm">rim 2 below the face</text><line x1="8" y1="-8" x2="30" y2="-6" stroke="var(--mute)" stroke-width="1" vector-effect="non-scaling-stroke"/><text x="30.5" y="-6" text-anchor="start" class="sm">Recess Ø17.4 × 15: the housing's</text><text x="30.5" y="-3.6" text-anchor="start" class="sm">guide tube slides up into it</text><line x1="6.3" y1="-17" x2="30" y2="-11.5" stroke="var(--mute)" stroke-width="1" vector-effect="non-scaling-stroke"/><text x="30.5" y="-11.5" text-anchor="start" class="sm">Spring seat Ø13.2 × 3.4</text><line x1="0" y1="-19.9" x2="30" y2="-15.899999999999999" stroke="var(--mute)" stroke-width="1" vector-effect="non-scaling-stroke"/><text x="30.5" y="-15.899999999999999" text-anchor="start" class="sm">Cable hole Ø9 (the plug fits)</text><line x1="19" y1="-22.4" x2="30" y2="-21.9" stroke="var(--mute)" stroke-width="1" vector-effect="non-scaling-stroke"/><text x="30.5" y="-21.9" text-anchor="start" class="sm">Cable notch 5 wide,</text><text x="30.5" y="-19.5" text-anchor="start" class="sm">channel 2.5 deep</text></svg></figure>
+<figure><div class="cap"><b>Sleeve</b>: a flange on the board's top, which is also the lip, and a tube through the board's Ø54 hole</div><svg viewBox="-62 -16 124 60" role="img" aria-label="Sleeve cross-section: a flange on the board's top and a tube hanging through its hole" style="font:2.1px Inter,sans-serif;"><defs><pattern id="hatch" width="1.6" height="1.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.6" height="1.6" fill="var(--panel)"/><line x1="0" y1="0" x2="0" y2="1.6" stroke="currentColor" stroke-width="0.35"/></pattern><marker id="a" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><g opacity=".35"><rect x="-62" y="0" width="35" height="17" fill="#b8895a" opacity=".85"/><rect x="27" y="0" width="35" height="17" fill="#b8895a" opacity=".85"/></g><path d=" M -43,-0 L -39.1,-0 L -39.1,-0.9 L -41.2398,-3 L -43,-3 z M -34.9,-0 L -26.3,-0 L -26.3,32 L -23.3,32 L -23.3,-0 L -20.3,-0  L -20.3,-3 L -32.7602,-3 L -34.9,-0.9 z M 20.3,-0 L 23.3,-0 L 23.3,32 L 26.3,32 L 26.3,-0 L 43,-0  L 43,-3 L 20.3,-3 z " fill="url(#hatch)" stroke="currentColor" stroke-width="1.4" vector-effect="non-scaling-stroke" fill-rule="evenodd"/><line x1="-43" y1="-12.0" x2="43" y2="-12.0" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke" marker-start="url(#a)" marker-end="url(#a)"/><text x="0.0" y="-13.6" text-anchor="middle">Ø86 flange</text><line x1="-43" y1="-3.0" x2="-43" y2="-12.6" stroke="var(--line)" stroke-width="1" vector-effect="non-scaling-stroke"/><line x1="43" y1="-3.0" x2="43" y2="-12.6" stroke="var(--line)" stroke-width="1" vector-effect="non-scaling-stroke"/><line x1="-26.3" y1="36.0" x2="26.3" y2="36.0" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke" marker-start="url(#a)" marker-end="url(#a)"/><text x="0.0" y="39.6" text-anchor="middle">Ø52.6 tube</text><line x1="-48" y1="32.0" x2="-48" y2="-3.0" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke" marker-start="url(#a)" marker-end="url(#a)"/><text x="-49.4" y="15.5" text-anchor="end">35</text><line x1="-26.3" y1="32.0" x2="-49" y2="32.0" stroke="var(--line)" stroke-width="1" vector-effect="non-scaling-stroke"/><line x1="-43" y1="-3.0" x2="-49" y2="-3.0" stroke="var(--line)" stroke-width="1" vector-effect="non-scaling-stroke"/><line x1="21" y1="-2.5" x2="30" y2="-8.0" stroke="var(--mute)" stroke-width="1" vector-effect="non-scaling-stroke"/><text x="30.5" y="-9.5" text-anchor="start" class="sm">Lip: hole Ø40.6, 3 thick;</text><text x="30.5" y="-7.1" text-anchor="start" class="sm">the only part above the board</text><line x1="0" y1="12" x2="30" y2="14" stroke="var(--mute)" stroke-width="1" vector-effect="non-scaling-stroke"/><text x="30.5" y="13.5" text-anchor="start" class="sm">Bore Ø46.6, open at the bottom:</text><text x="30.5" y="16" text-anchor="start" class="sm">the cup collar slides here</text><text x="-60" y="2.5" text-anchor="start" class="wood">board</text><line x1="-37" y1="-2.0" x2="-54" y2="24" stroke="var(--mute)" stroke-width="1" vector-effect="non-scaling-stroke"/><text x="-60" y="26" text-anchor="start" class="sm">3 holes Ø4.2, countersunk</text><text x="-60" y="28.4" text-anchor="start" class="sm">on top, for wood screws</text></svg></figure>
+<figure><div class="cap"><b>Spring housing</b>, screwed under the board: it holds the tube's end and the spring, and leads the cable out sideways</div><svg viewBox="-62 8 124 38" role="img" aria-label="Spring housing cross-section" style="font:2.1px Inter,sans-serif;"><defs><pattern id="hatch" width="1.6" height="1.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.6" height="1.6" fill="var(--panel)"/><line x1="0" y1="0" x2="0" y2="1.6" stroke="currentColor" stroke-width="0.35"/></pattern><marker id="a" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><g opacity=".35"><rect x="-62" y="0" width="35" height="17" fill="#b8895a" opacity=".85"/><rect x="27" y="0" width="35" height="17" fill="#b8895a" opacity=".85"/></g><path d=" M -43,20 L -29.6,20 L -29.6,36.5 L 29.6,36.5 L 29.6,35 L -6,35  L -6,32 L -6.5,32 L -6.5,15.6 L -8.1,15.6 L -8.1,32 L -26.6,32  L -26.6,17 L -43,17 z M 6.5,29.99 L 8.1,29.99 L 8.1,15.6 L 6.5,15.6 z M 26.6,29.99 L 29.6,29.99 L 29.6,20 L 32.5561,20 L 34.8244,17 L 26.6,17  z M 39.1756,17 L 41.4439,20 L 43,20 L 43,17 z " fill="url(#hatch)" stroke="currentColor" stroke-width="1.4" vector-effect="non-scaling-stroke" fill-rule="evenodd"/><line x1="-43" y1="13" x2="43" y2="13" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke" marker-start="url(#a)" marker-end="url(#a)"/><text x="0.0" y="11.4" text-anchor="middle">Ø86 rim</text><line x1="58" y1="36.5" x2="58" y2="17.0" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke" marker-start="url(#a)" marker-end="url(#a)"/><text x="56.6" y="27.75" text-anchor="end">19.5</text><line x1="32.3" y1="36.5" x2="59" y2="36.5" stroke="var(--line)" stroke-width="1" vector-effect="non-scaling-stroke"/><line x1="43" y1="17.0" x2="59" y2="17.0" stroke="var(--line)" stroke-width="1" vector-effect="non-scaling-stroke"/><text x="-60" y="24" text-anchor="start" class="sm">3 wood screws up</text><text x="-60" y="26.4" text-anchor="start" class="sm">into the board,</text><text x="-60" y="28.8" text-anchor="start" class="sm">countersunk</text><line x1="-8.1" y1="26.0" x2="-42" y2="33.5" stroke="var(--mute)" stroke-width="1" vector-effect="non-scaling-stroke"/><text x="-60" y="33.5" text-anchor="start" class="sm">guide tube, Ø13 inside,</text><text x="-60" y="35.9" text-anchor="start" class="sm">16.4 tall: keeps the</text><text x="-60" y="38.3" text-anchor="start" class="sm">spring straight</text><line x1="20" y1="33.5" x2="22" y2="40.0" stroke="var(--mute)" stroke-width="1" vector-effect="non-scaling-stroke"/><text x="8" y="40.5" text-anchor="start" class="sm">groove 7 × 3 and a slot in the wall:</text><text x="8" y="42.9" text-anchor="start" class="sm">the cable leaves here</text></svg></figure>
+<figure><div class="cap"><b>Guide block</b> (print 4)</div><svg viewBox="72.0 -24 120 32" role="img" aria-label="Guide block cross-section" style="font:2.1px Inter,sans-serif;"><defs><pattern id="hatch" width="1.6" height="1.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.6" height="1.6" fill="var(--panel)"/><line x1="0" y1="0" x2="0" y2="1.6" stroke="currentColor" stroke-width="0.35"/></pattern><marker id="a" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><path d=" M 152,-0 L 166,-0 L 166,-16 L 157,-16 L 152,-11 z " fill="url(#hatch)" stroke="currentColor" stroke-width="1.4" vector-effect="non-scaling-stroke" fill-rule="evenodd"/><line x1="152.0" y1="3.5" x2="166.0" y2="3.5" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke" marker-start="url(#a)" marker-end="url(#a)"/><text x="159.0" y="7.1" text-anchor="middle">14</text><line x1="169.0" y1="0" x2="169.0" y2="-16" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke" marker-start="url(#a)" marker-end="url(#a)"/><text x="170.4" y="-7.0" text-anchor="start">16</text><line x1="166.0" y1="-16" x2="170.0" y2="-16" stroke="var(--line)" stroke-width="1" vector-effect="non-scaling-stroke"/><line x1="166.0" y1="0" x2="170.0" y2="0" stroke="var(--line)" stroke-width="1" vector-effect="non-scaling-stroke"/><line x1="154.0" y1="-13.5" x2="146.0" y2="-18" stroke="var(--mute)" stroke-width="1" vector-effect="non-scaling-stroke"/><text x="145.5" y="-18.5" text-anchor="end" class="sm">5 × 5 slope</text><text x="145.5" y="-16" text-anchor="end" class="sm">lets the foot ring in</text><text x="151.0" y="-4" text-anchor="end" class="sm">← cylinder side</text><text x="151.0" y="-1" text-anchor="end" class="sm">inner radius 152</text></svg></figure>
+</div>
+  <h3 style="font:600 20px 'Space Grotesk',Inter,sans-serif;margin:28px 0 8px">Fitting the cable</h3>
+  <ol class="steps" style="max-width:760px">
+    <li><span>Push the sensor's plug down through the cup's centre hole from the top, and pull the cable through until the sensor drops into its pocket, face up.</span></li>
+    <li><span>Press the cable into the notch in the cup's wall and along the channel, so the sensor sits flat on the pocket floor.</span></li>
+    <li><span>Fix the sensor in, so the grease can't pull it out with a cylinder as you lift it off: with it pressed flat on the pocket floor, put 3 or 4 dots of hot glue, or of neutral-cure silicone sealant (let that cure a day), in the gap between its side and the pocket wall. Keep glue off its face and out from under it, where it would lift the face. Both peel or cut out if you need the sensor back. Not epoxy or superglue: those don't come out.</span></li>
+    <li><span>Screw the sleeve's flange onto the board over the 54 mm hole, so the tube hangs through. Then turn the board over.</span></li>
+    <li><span>Drop the cup into the tube, top first, so its top pokes out through the lip on the other side.</span></li>
+    <li><span>Set the spring's end into the seat in the cup's underside and feed the plug down through the spring. Lay the cable in the groove in the spring housing's floor and lower the housing over the tube's end, so its guide tube slides down over the spring. Then screw it on.</span></li>
+    <li><span>Under the board, plug in a 1.25 mm 4-pin extension and run it to the board's edge, along the groove in the electronics box's bracket and up through the box's plate, leaving a loop of slack: the cable moves up to 26 mm as a cylinder goes on or off.</span></li>
+  </ol>
+</div>
+</section>
+
+<section class="band" id="box">
+<div class="wrap">
+  <h2>Electronics box</h2>
+  <p>A printed box holds the <a href="#pcb">PCB</a>: an ESP-01, the HX711 module and an HLK-5M03, which turns 230 V AC into the 3.3 V that the ESP-01 and the sensor run on. A plate under the box rests against the board's edge, and a flat printed bracket under the board holds it there, screwed up into the board's underside and into the plate. So the box sits beside the cylinder at the height of the board's top, and no screw goes into the board's edge, where MDF holds screws badly. It stays off the floor when you mop, and it's clear of the cylinder when you swap one. Inside, nothing is screwed: the PCB clips in, and so does the lid.</p>
+  <figure style="margin-top:20px"><svg viewBox="0 0 900 570" role="img" aria-label="Top view of the electronics box for the PCB, with its lid off. The board is along its back, and a bracket under the board, shown dashed, screws up into the board and into the box's plate. The PCB lies inside on four pins, held by two clips at each end. At the right-hand end, the 230 V cord comes in through a gland in the end wall, and its two wires go into the mains terminal J2, next to the varistor and the HLK-5M03 power module. Towards the left are the sensor socket J1 and the load-cell terminal J3 beside a notch in the board over the hole the wires come up through, then the ESP-01 and the HX711 module. Slots in both long walls take the lid's catches."><defs><marker id="bxa" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><rect x="6.0" y="67.6" width="827.3" height="122.4" style="fill:#b8895a;opacity:.85"/><rect x="150.0" y="190.0" width="539.3" height="211.7" style="fill:var(--steel);stroke:currentColor;stroke-width:1.5"/><rect x="158.6" y="198.6" width="522.0" height="194.4" style="fill:var(--bg)"/><rect x="266.1" y="192.2" width="37.4" height="4.3" style="fill:var(--bg);stroke:currentColor;stroke-width:1"/><rect x="266.1" y="395.2" width="37.4" height="4.3" style="fill:var(--bg);stroke:currentColor;stroke-width:1"/><rect x="535.7" y="192.2" width="37.4" height="4.3" style="fill:var(--bg);stroke:currentColor;stroke-width:1"/><rect x="535.7" y="395.2" width="37.4" height="4.3" style="fill:var(--bg);stroke:currentColor;stroke-width:1"/><polygon points="615.8,205.8 407.0,205.8 407.0,234.6 371.0,234.6 371.0,205.8 183.8,205.8 183.8,385.8 615.8,385.8" style="fill:#2f7d4f;stroke:#1f5236;stroke-width:1"/><rect x="406.0" y="253.4" width="140.4" height="85.0" style="fill:#24272b"/><rect x="569.8" y="275.0" width="39.2" height="39.6" style="fill:#3aa05a;stroke:#1f5236;stroke-width:1"/><rect x="555.0" y="277.1" width="15.1" height="43.2" style="fill:#2a5bd7"/><rect x="377.2" y="240.4" width="20.5" height="44.3" style="fill:#f1efe6;stroke:#6a6a6a;stroke-width:1"/><rect x="338.6" y="213.8" width="27.0" height="52.6" style="fill:#3aa05a;stroke:#1f5236;stroke-width:1"/><rect x="371.4" y="298.0" width="25.2" height="22.7" style="fill:#1f4f9b"/><rect x="210.8" y="304.3" width="124.2" height="72.0" style="fill:#2a7a3b;stroke:#c9e7c9;stroke-width:1"/><rect x="198.2" y="246.2" width="91.1" height="54.0" style="fill:#14233f;stroke:#8aa0c8;stroke-width:1"/><circle cx="603.2" cy="218.4" r="5.0" style="fill:var(--steel);stroke:currentColor;stroke-width:1.5"/><circle cx="196.4" cy="218.4" r="5.0" style="fill:var(--steel);stroke:currentColor;stroke-width:1.5"/><circle cx="603.2" cy="373.2" r="5.0" style="fill:var(--steel);stroke:currentColor;stroke-width:1.5"/><circle cx="196.4" cy="373.2" r="5.0" style="fill:var(--steel);stroke:currentColor;stroke-width:1.5"/><rect x="177.4" y="236.4" width="5.8" height="28.8" style="fill:var(--steel);stroke:currentColor;stroke-width:1.5"/><rect x="616.6" y="236.4" width="5.8" height="28.8" style="fill:var(--steel);stroke:currentColor;stroke-width:1.5"/><rect x="177.4" y="326.4" width="5.8" height="28.8" style="fill:var(--steel);stroke:currentColor;stroke-width:1.5"/><rect x="616.6" y="326.4" width="5.8" height="28.8" style="fill:var(--steel);stroke:currentColor;stroke-width:1.5"/><rect x="662.6" y="259.8" width="18.0" height="72.0" style="fill:#5a6570"/><rect x="689.3" y="273.3" width="39.6" height="45.0" style="fill:#5a6570;stroke:currentColor;stroke-width:1"/><line x1="728.9" y1="295.8" x2="768.9" y2="295.8" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><polyline points="662.6,298.7 623.4,305.0 609.0,305.0" fill="none" stroke="#7a4a24" stroke-width="2.4" stroke-linecap="round"/><polyline points="662.6,293.0 623.4,286.7 609.0,286.7" fill="none" stroke="#2a5bd7" stroke-width="2.4" stroke-linecap="round"/><rect x="374.6" y="200.8" width="28.8" height="18.0" fill="none" stroke="var(--red)" stroke-width="2" stroke-dasharray="5 3"/><rect x="150.0" y="82.0" width="539.3" height="144.0" style="fill:none;stroke:#10161c;stroke-width:1.4;stroke-dasharray:5 3"/><path d="M201.6 136.0 h12 M207.6 130.0 v12" stroke="#10161c" stroke-width="2"/><path d="M306.0 136.0 h12 M312.0 130.0 v12" stroke="#10161c" stroke-width="2"/><path d="M504.0 136.0 h12 M510.0 130.0 v12" stroke="#10161c" stroke-width="2"/><path d="M625.7 136.0 h12 M631.7 130.0 v12" stroke="#10161c" stroke-width="2"/><circle cx="250.8" cy="208.0" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="588.5" cy="208.0" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><text x="14.0" y="100.0" text-anchor="start" class="wood">Board: the</text><text x="14.0" y="116.0" text-anchor="start" class="wood">cylinder is</text><text x="14.0" y="132.0" text-anchor="start" class="wood">on this side</text><text x="150.0" y="55.6" text-anchor="start" class="sm">Dashed: the bracket under the board. + 4 wood screws up into the board, o 2 M3 screws up into the box's plate</text><text x="732.9" y="281.8" text-anchor="start" class="b">230 V cord</text><text x="732.9" y="319.8" text-anchor="start" class="sm">PG7 gland</text><line x1="389.0" y1="200.8" x2="349.0" y2="124.0" stroke="var(--mute)" stroke-width="1"/><text x="347.0" y="120.0" text-anchor="end" class="wood">wires come up here, through the notch</text><line x1="219.8" y1="300.2" x2="215.0" y2="418.7" stroke="var(--mute)" stroke-width="1"/><text x="215.0" y="431.7" text-anchor="middle" class="sm">ESP-01: antenna end</text><text x="215.0" y="447.7" text-anchor="middle" class="sm">away from the mains</text><line x1="263.0" y1="376.3" x2="300.0" y2="454.7" stroke="var(--mute)" stroke-width="1"/><text x="300.0" y="467.7" text-anchor="middle" class="sm">HX711 module</text><text x="300.0" y="483.7" text-anchor="middle" class="sm">on two sockets</text><line x1="352.1" y1="266.3" x2="365.0" y2="418.7" stroke="var(--mute)" stroke-width="1"/><text x="365.0" y="431.7" text-anchor="middle" class="sm">J3: load cells</text><line x1="387.4" y1="284.7" x2="430.0" y2="454.7" stroke="var(--mute)" stroke-width="1"/><text x="430.0" y="467.7" text-anchor="middle" class="sm">J1: sensor</text><line x1="476.2" y1="338.3" x2="520.0" y2="418.7" stroke="var(--mute)" stroke-width="1"/><text x="520.0" y="431.7" text-anchor="middle" class="sm">HLK-5M03</text><text x="520.0" y="447.7" text-anchor="middle" class="sm">power module</text><line x1="589.4" y1="314.6" x2="650.0" y2="418.7" stroke="var(--mute)" stroke-width="1"/><text x="650.0" y="431.7" text-anchor="middle" class="sm">J2: 230 V in,</text><text x="650.0" y="447.7" text-anchor="middle" class="sm">openings to the gland</text><line x1="177.4" y1="355.2" x2="124.0" y2="490.7" stroke="var(--mute)" stroke-width="1"/><text x="120.0" y="503.7" text-anchor="start" class="sm">clips hold the board's ends; pins locate it</text><line x1="554.5" y1="401.7" x2="560.0" y2="490.7" stroke="var(--mute)" stroke-width="1"/><text x="560.0" y="503.7" text-anchor="middle" class="sm">slots for the lid's 4 catches</text><line x1="150" y1="531.6800000000001" x2="689.3" y2="531.6800000000001" stroke="currentColor" marker-start="url(#bxa)" marker-end="url(#bxa)"/><text x="419.6" y="525.7" text-anchor="middle">150</text><line x1="130.0" y1="190" x2="130.0" y2="401.7" stroke="currentColor" marker-start="url(#bxa)" marker-end="url(#bxa)"/><text x="122.0" y="299.8" text-anchor="end">59</text></svg><figcaption>Top view with the lid off. The box fits any edge of the board; the 3D model above shows it on the right.</figcaption></figure>
+  <figure style="margin-top:28px"><svg viewBox="0 0 900 480" role="img" aria-label="Side section of the box on the board, through the cable hole. A plate under the box rests against the board's edge, and a printed bracket under the board is screwed up into the board and into the plate, so the box sits at the height of the board's top. The wires run under the board, along a groove in the bracket, up through a hole in the plate and through the notch in the PCB, into the JST XH plug in the sensor socket J1. The PCB stands 6 mm above the floor, and the lid's catches click into slots in the walls."><defs><marker id="bxa2" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><rect x="50.0" y="200.0" width="280.0" height="68.0" style="fill:#b8895a;opacity:.85"/><rect x="66.0" y="268.0" width="64.0" height="68.0" style="fill:#b8895a;opacity:.85"/><rect x="66.0" y="336.0" width="64.0" height="97.2" style="fill:#3a3f45"/><line x1="30.0" y1="433.2" x2="610.0" y2="433.2" stroke="var(--mute)" stroke-width="1.5"/><rect x="330.0" y="188.0" width="40.0" height="80.0" style="fill:var(--steel);stroke:currentColor;stroke-width:1.5"/><rect x="210.0" y="280.0" width="160.0" height="12.0" style="fill:var(--steel);stroke:currentColor;stroke-width:1.5"/><rect x="362.0" y="268.0" width="8.0" height="12.0" style="fill:var(--steel);stroke:currentColor;stroke-width:1.5"/><rect x="330.0" y="188.0" width="235.2" height="12.0" style="fill:var(--steel);stroke:currentColor;stroke-width:1.5"/><rect x="330.0" y="60.0" width="9.6" height="140.0" style="fill:var(--steel);stroke:currentColor;stroke-width:1.5"/><rect x="555.6" y="60.0" width="9.6" height="140.0" style="fill:var(--steel);stroke:currentColor;stroke-width:1.5"/><rect x="330.0" y="50.4" width="235.2" height="9.6" style="fill:var(--steel);opacity:.75;stroke:currentColor;stroke-width:1.5"/><rect x="342.0" y="188.0" width="20.0" height="80.0" style="fill:var(--bg)"/><rect x="379.6" y="157.6" width="168.0" height="6.4" style="fill:#2f7d4f"/><rect x="347.6" y="157.6" width="32.0" height="6.4" style="fill:none;stroke:#2f7d4f;stroke-width:1;stroke-dasharray:3 2"/><rect x="386.0" y="129.6" width="49.2" height="28.0" style="fill:#f1efe6;stroke:#6a6a6a;stroke-width:1"/><rect x="387.2" y="115.6" width="46.8" height="14.0" style="fill:#e4e0d4;stroke:#6a6a6a;stroke-width:1"/><rect x="450.0" y="132.4" width="25.2" height="25.2" style="fill:#1f4f9b"/><rect x="340.8" y="60.0" width="6.4" height="48.0" style="fill:none;stroke:currentColor;stroke-width:1;stroke-dasharray:3 2"/><rect x="548.0" y="60.0" width="6.4" height="48.0" style="fill:none;stroke:currentColor;stroke-width:1;stroke-dasharray:3 2"/><line x1="270.0" y1="292.0" x2="270.0" y2="228.0" stroke="#10161c" stroke-width="3" stroke-dasharray="4 3"/><path d="M262.0 292.0 L278.0 292.0 L272.0 285.0 L268.0 285.0 Z" fill="#10161c"/><polyline points="130.0,274.0 342.0,274.0 352.0,264.0 352.0,164.0 358.0,120.0 378.0,100.0 398.0,102.0 406.0,115.6" fill="none" stroke="#d24b3e" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><text x="162.0" y="239.0" text-anchor="middle" class="wood">Board, 17 mm MDF</text><text x="60.0" y="308.0" text-anchor="end" class="sm">spacer</text><text x="60.0" y="392.0" text-anchor="end" class="sm">foot</text><text x="50.0" y="455.2" text-anchor="start" class="sm">wires: under the board from the centre hole and the load cells, then along a groove in the bracket</text><line x1="370.0" y1="232.0" x2="430.0" y2="244.0" stroke="var(--mute)" stroke-width="1"/><text x="434.0" y="248.0" text-anchor="start" class="sm">plate: rests against the board's edge,</text><text x="434.0" y="264.0" text-anchor="start" class="sm">with an 8 × 5 hole for the wires</text><line x1="298.0" y1="292.0" x2="430.0" y2="300.0" stroke="var(--mute)" stroke-width="1"/><text x="434.0" y="304.0" text-anchor="start" class="sm">bracket: 4 wood screws (4 × 16) up into the board,</text><text x="434.0" y="320.0" text-anchor="start" class="sm">2 M3 × 12 up into the plate</text><line x1="394.0" y1="115.6" x2="314.0" y2="88.0" stroke="var(--mute)" stroke-width="1"/><text x="310.0" y="92.0" text-anchor="end" class="sm">JST XH plug in J1</text><line x1="354.0" y1="160.0" x2="314.0" y2="152.0" stroke="var(--mute)" stroke-width="1"/><text x="310.0" y="156.0" text-anchor="end" class="sm">notch in the PCB</text><line x1="522.0" y1="160.0" x2="636.0" y2="160.0" stroke="var(--mute)" stroke-width="1"/><text x="640.0" y="164.0" text-anchor="start" class="sm">PCB, 6 mm up on pinned posts,</text><text x="640.0" y="180.0" text-anchor="start" class="sm">clipped at its ends</text><line x1="549.2" y1="55.2" x2="636.0" y2="55.2" stroke="var(--mute)" stroke-width="1"/><text x="640.0" y="59.2" text-anchor="start" class="sm">lid: 4 catches click into</text><text x="640.0" y="75.2" text-anchor="start" class="sm">slots in the long walls</text><line x1="597.2" y1="200.0" x2="597.2" y2="50.4" stroke="currentColor" marker-start="url(#bxa2)" marker-end="url(#bxa2)"/><text x="605.2" y="129.2" text-anchor="start">38</text><text x="30.0" y="30.0" text-anchor="start" class="b">Side section through the cable hole</text><text x="30.0" y="48.0" text-anchor="start" class="sm">The cylinder stands to the left of this</text></svg></figure>
+  <div class="two" style="margin-top:28px">
+    <div>
+      <h3 style="font:600 18px Inter,sans-serif;margin:0 0 8px">Parts</h3>
+      <ul class="tips">
+        <li><b>Box and lid,</b> printed in PETG (<code>box_pcb.stl</code>, <code>lid_pcb.stl</code>, 150 &times; 59 mm). Print the box upright, standing on its plate, with supports from the bed under its floor: everything inside then prints without supports. Print the lid top face down.</li>
+        <li><b>Bracket,</b> printed flat, groove up (<code>bracket_pcb.stl</code>, 150 &times; 40 &times; 6 mm). The groove along its top carries the sensor and load-cell wires from under the board to the hole in the box's plate.</li>
+        <li><b>The PCB</b> with its parts (see <a href="#pcb">PCB for the ESP-01 version</a>). It lies on four posts whose pins go up through its corner holes, and two clips at each end snap over its edge as you press it down. To lift it out, push the two clips at one end outward.</li>
+        <li><b>Lid:</b> four tabs hang inside the long walls, and their catches click into the slots in the walls. To open it, push the two catches on one side in through the slots with a small flat screwdriver and lift that side. It needs a tool on purpose: there's mains inside.</li>
+        <li><b>PG7 cable gland</b> for a 2-core mains cord, and an <b>in-line fuse holder</b> with a 1 A slow-blow fuse in the live wire. Hi-Link recommends that fuse.</li>
+        <li><b>Screws,</b> for the bracket only: 4 wood screws, 4 &times; 16, up through it into the board (longer ones come out through the top of a 17 mm board), and 2 M3 &times; 12 self-tapping screws up through it into the plate.</li>
+        <li><b>Fitting it:</b> feed the wires up through the plate's hole, lay them in the bracket's groove and screw the bracket to the plate. Then hold the plate against the board's edge and screw the bracket up into the board.</li>
+        <li><b>ESP32 on perfboard instead?</b> Set <code>electronics = "perfboard"</code> in <code>lpg-stand.scad</code>, or print <code>box_perfboard.stl</code>, <code>lid_perfboard.stl</code> and <code>bracket_perfboard.stl</code>: a 130 mm box with a wall between its mains bay and a 5 &times; 7 cm perfboard on four bosses. Its board is screwed down, with M2.5 or M3 screws through holes drilled 63.5 &times; 43.18 mm apart; its lid clips on the same way. Wire it as the <a href="#circuit">circuit diagram</a> shows, with the HLK-5M03 lying pins up in the mains bay.</li>
+      </ul>
+    </div>
+    <div>
+      <h3 style="font:600 18px Inter,sans-serif;margin:0 0 8px">Power wiring</h3>
+      <div class="scroll"><table>
+        <thead><tr><th>Mains cord</th><th>Goes to</th></tr></thead>
+        <tbody>
+          <tr><td>Live (brown)</td><td>through the in-line 1 A fuse, to J2 pin 2</td></tr>
+          <tr><td>Neutral (blue)</td><td>J2 pin 1</td></tr>
+          <tr><td>Earth</td><td>not used: a 2-core cord, as nothing inside is metal you can touch</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">On the board, J2 feeds the varistor and the HLK-5M03, and the HLK's 3.3 V feeds everything else. With the perfboard, the HLK's AC pins take the cord directly and its +Vo and &minus;Vo go to the ESP32's 3V3 and GND (not VIN or 5V).</p>
+      <h3 style="font:600 18px Inter,sans-serif;margin:18px 0 8px">Safety</h3>
+      <ul class="tips">
+        <li><b>Mains stays at its end.</b> On the PCB, the 230 V side is 8 mm or more from the 3.3 V side; with the perfboard, a wall keeps it in its own bay. Tighten the gland so a tug on the cord can't pull on J2 or the HLK's pins, and insulate every joint with heat-shrink.</li>
+        <li><b>Lid on before the plug goes in.</b> Never open the box while it's plugged in. Do the first upload with the ESP-01 out of its socket, in its USB adapter (or the ESP32 over USB with the mains unplugged), then send later updates over Wi-Fi (OTA).</li>
+        <li><b>LPG is heavier than air</b> and collects at floor level. Nothing in this box switches or sparks, and the HLK module is sealed in potting, but keep the box closed. If you smell gas, don't touch any switch or plug: turn the regulator off and open the windows.</li>
+        <li><b>No mains near the floor, if you prefer.</b> With the perfboard, leave out the HLK, plug a 5 V USB charger into a socket above the counter, and run its cable to the ESP32's USB port. The box works the same way.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="band" id="circuit">
+<div class="wrap">
+  <h2>Circuit diagram</h2>
+  <p>The ESP32 version, on perfboard, on one drawing. The PCB builds the <a href="#esp01">ESP-01 version</a> instead, further down. Here the sensor and the HX711 share the ESP32 and its 3.3 V supply; leave out the HX711 and the load cells if you don't weigh the cylinder. All grounds are joined.</p>
+  <figure style="margin-top:20px;max-width:1100px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 724" role="img" aria-label="Circuit diagram. Mains live goes through a 1 A slow-blow fuse to the HLK-5M03, which makes 3.3 V. A varistor across the AC input protects it from surges. Capacitors C1, 220 microfarads, and C2, 100 nanofarads, sit across 3.3 V and ground. The 3.3 V feeds an ESP32 on its 3V3 pin. The DYP sensor connects to GPIO 21 (SDA, green) and GPIO 22 (SCL, yellow), each pulled up to 3.3 V through 4.7 kilohms, plus 3.3 V (red) and ground (black). The HX711 connects DT to GPIO 16 and SCK to GPIO 17 and runs on 3.3 V. Four half-bridge load cells form one bridge: white wires joined between cells 1 and 2 and between 3 and 4, black wires between 2 and 3 and between 4 and 1. Centre wires go to the HX711: cell 1 to E+, cell 3 to E minus, cell 2 to A+, cell 4 to A minus." style="color:var(--ink,#10161c)"><style>.cd-t,.cd-s,.cd-b{font-family:Inter,system-ui,'Segoe UI',sans-serif;fill:currentColor}.cd-s{font-size:12.5px}.cd-b{font-size:14px;font-weight:600}</style><rect x="16" y="56" width="300" height="262" rx="8" fill="var(--red,#c8102e)" fill-opacity=".06" stroke="var(--red,#c8102e)" stroke-width="1.5" stroke-dasharray="6 4"/><text x="28" y="80" text-anchor="start" class="cd-b" style="fill:var(--red,#c8102e)">Mains bay: 230 V AC, dangerous</text><circle cx="52" cy="140" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="40" y="145" text-anchor="end" class="cd-b">L</text><circle cx="52" cy="260" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="40" y="265" text-anchor="end" class="cd-b">N</text><polyline points="56,140 92,140" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="148,140 190,140" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="92" y="131" width="56" height="18" rx="3" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="2"/><polyline points="92,140 148,140" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"/><text x="120" y="122" text-anchor="middle" class="cd-b">F1</text><text x="120" y="168" text-anchor="middle" class="cd-s">1 A slow-blow</text><circle cx="170" cy="140" r="4" fill="currentColor"/><circle cx="170" cy="260" r="4" fill="currentColor"/><polyline points="170,140 170,180" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="170,220 170,260" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="162" y="180" width="16" height="40" rx="2" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="2"/><polyline points="156,216 184,184" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><polyline points="156,216 150,216" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><text x="150" y="196" text-anchor="end" class="cd-b">RV1</text><text x="150" y="212" text-anchor="end" class="cd-s">10D561K</text><polyline points="56,260 190,260" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="190" y="108" width="112" height="184" rx="6" fill="var(--panel,#f3f6f8)" stroke="currentColor" stroke-width="2"/><text x="246" y="190" text-anchor="middle" class="cd-b">U1</text><text x="246" y="208" text-anchor="middle" class="cd-b">HLK-5M03</text><text x="246" y="226" text-anchor="middle" class="cd-s">3.3 V, 5 W</text><text x="198" y="144" text-anchor="start" class="cd-s">AC</text><text x="294" y="144" text-anchor="end" class="cd-s">+Vo</text><text x="198" y="264" text-anchor="start" class="cd-s">AC</text><text x="294" y="264" text-anchor="end" class="cd-s">−Vo</text><text x="28" y="308" text-anchor="start" class="cd-s" style="fill:var(--mute,#5a6570)">mains cord, in through the PG7 gland</text><polyline points="302,140 560,140" fill="none" stroke="var(--red,#c8102e)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><polyline points="302,260 560,260" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><text x="340" y="132" text-anchor="start" class="cd-b" style="fill:var(--red,#c8102e)">+3.3 V</text><text x="340" y="284" text-anchor="start" class="cd-b">GND</text><circle cx="400" cy="140" r="4" fill="var(--red,#c8102e)"/><circle cx="400" cy="260" r="4" fill="currentColor"/><polyline points="400,140 400,194" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="400,206 400,260" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="386,194 414,194" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M386 208 Q400 200 414 208" fill="none" stroke="currentColor" stroke-width="3"/><text x="382" y="188" text-anchor="end" class="cd-s">+</text><text x="418" y="196" text-anchor="start" class="cd-b">C1</text><text x="418" y="212" text-anchor="start" class="cd-s">220 µF</text><circle cx="490" cy="140" r="4" fill="var(--red,#c8102e)"/><circle cx="490" cy="260" r="4" fill="currentColor"/><polyline points="490,140 490,194" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="490,206 490,260" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="476,194 504,194" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><polyline points="476,206 504,206" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><text x="508" y="196" text-anchor="start" class="cd-b">C2</text><text x="508" y="212" text-anchor="start" class="cd-s">100 nF</text><rect x="560" y="100" width="200" height="220" rx="6" fill="var(--panel,#f3f6f8)" stroke="currentColor" stroke-width="2"/><text x="660" y="242" text-anchor="middle" class="cd-b">U2</text><text x="660" y="260" text-anchor="middle" class="cd-b">ESP32</text><text x="660" y="278" text-anchor="middle" class="cd-s">dev board</text><circle cx="560" cy="140" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="570" y="144" text-anchor="start" class="cd-s">3V3</text><circle cx="560" cy="260" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="570" y="264" text-anchor="start" class="cd-s">GND</text><circle cx="760" cy="170" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="750" y="174" text-anchor="end" class="cd-s">GPIO 21 (SDA)</text><circle cx="760" cy="210" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="750" y="214" text-anchor="end" class="cd-s">GPIO 22 (SCL)</text><circle cx="620" cy="320" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="620" y="308" text-anchor="middle" class="cd-s">GPIO 16</text><circle cx="700" cy="320" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="700" y="308" text-anchor="middle" class="cd-s">GPIO 17</text><polyline points="764,170 940,170" fill="none" stroke="#2e9b45" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><polyline points="764,210 940,210" fill="none" stroke="#c99a00" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="812" cy="170" r="4" fill="#2e9b45"/><polyline points="812,170 812,70" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="805" y="94" width="14" height="36" rx="2" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="2"/><circle cx="862" cy="210" r="4" fill="#c99a00"/><polyline points="862,210 862,70" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="855" y="94" width="14" height="36" rx="2" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="2"/><polyline points="812,70 920,70 920,130 936,130" fill="none" stroke="var(--red,#c8102e)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="837" cy="70" r="4" fill="var(--red,#c8102e)"/><circle cx="862" cy="70" r="4" fill="var(--red,#c8102e)"/><polyline points="837,70 837,56" fill="none" stroke="var(--red,#c8102e)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="827,56 847,56" fill="none" stroke="var(--red,#c8102e)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><text x="837" y="50" text-anchor="middle" class="cd-s" style="fill:var(--red,#c8102e)">3.3 V</text><text x="800" y="112" text-anchor="end" class="cd-b">R1</text><text x="800" y="128" text-anchor="end" class="cd-s">4.7 k</text><text x="876" y="112" text-anchor="start" class="cd-b">R2</text><text x="876" y="128" text-anchor="start" class="cd-s">4.7 k</text><polyline points="940,260 905,260 905,266" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><polyline points="905,266 905,278" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="893,278 917,278" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="897,282 913,282" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="901,286 909,286" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="940" y="100" width="140" height="190" rx="6" fill="var(--panel,#f3f6f8)" stroke="currentColor" stroke-width="2"/><circle cx="940" cy="130" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="950" y="134" text-anchor="start" class="cd-s">VCC</text><text x="1000" y="134" text-anchor="start" class="cd-s" style="fill:var(--mute,#5a6570)">red</text><circle cx="940" cy="170" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="950" y="174" text-anchor="start" class="cd-s">SDA</text><text x="1000" y="174" text-anchor="start" class="cd-s" style="fill:var(--mute,#5a6570)">green</text><circle cx="940" cy="210" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="950" y="214" text-anchor="start" class="cd-s">SCL</text><text x="1000" y="214" text-anchor="start" class="cd-s" style="fill:var(--mute,#5a6570)">yellow</text><circle cx="940" cy="260" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="950" y="264" text-anchor="start" class="cd-s">GND</text><text x="1000" y="264" text-anchor="start" class="cd-s" style="fill:var(--mute,#5a6570)">black</text><text x="1072" y="280" text-anchor="end" class="cd-b">J1</text><text x="1010" y="318" text-anchor="middle" class="cd-b">DYP L06 sensor (MCW)</text><text x="1010" y="336" text-anchor="middle" class="cd-s">1.25 mm 4-pin plug, I²C 0x74</text><polyline points="620,324 620,440" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="700,324 700,440" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="580" y="440" width="200" height="200" rx="6" fill="var(--panel,#f3f6f8)" stroke="currentColor" stroke-width="2"/><text x="680" y="530" text-anchor="middle" class="cd-b">U3</text><text x="680" y="548" text-anchor="middle" class="cd-b">HX711</text><text x="680" y="566" text-anchor="middle" class="cd-s">load-cell amplifier</text><circle cx="620" cy="440" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="620" y="458" text-anchor="middle" class="cd-s">DT</text><circle cx="700" cy="440" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="700" y="458" text-anchor="middle" class="cd-s">SCK</text><circle cx="580" cy="480" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="590" y="484" text-anchor="start" class="cd-s">E+</text><circle cx="580" cy="520" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="590" y="524" text-anchor="start" class="cd-s">E−</text><circle cx="580" cy="560" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="590" y="564" text-anchor="start" class="cd-s">A−</text><circle cx="580" cy="600" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="590" y="604" text-anchor="start" class="cd-s">A+</text><circle cx="780" cy="480" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="770" y="484" text-anchor="end" class="cd-s">VCC</text><circle cx="780" cy="520" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="770" y="524" text-anchor="end" class="cd-s">GND</text><circle cx="780" cy="560" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="770" y="564" text-anchor="end" class="cd-s">B−</text><circle cx="780" cy="600" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="770" y="604" text-anchor="end" class="cd-s">B+</text><polyline points="784,480 840,480" fill="none" stroke="var(--red,#c8102e)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><polyline points="840,480 840,466" fill="none" stroke="var(--red,#c8102e)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="830,466 850,466" fill="none" stroke="var(--red,#c8102e)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><text x="840" y="460" text-anchor="middle" class="cd-s" style="fill:var(--red,#c8102e)">3.3 V</text><polyline points="784,520 840,520 840,526" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><polyline points="840,526 840,538" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="828,538 852,538" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="832,542 848,542" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="836,546 844,546" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="792" y="584" text-anchor="start" class="cd-s" style="fill:var(--mute,#5a6570)">B± not used</text><text x="20" y="392" text-anchor="start" class="cd-b">Load cells: four 50 kg half bridges</text><text x="20" y="410" text-anchor="start" class="cd-s" style="fill:var(--mute,#5a6570)">joined into one full bridge</text><polyline points="205,440 150,440 150,495" fill="none" stroke="var(--mute,#5a6570)" stroke-width="30" stroke-opacity=".14" stroke-linejoin="round" stroke-linecap="round"/><polyline points="315,440 370,440 370,495" fill="none" stroke="var(--mute,#5a6570)" stroke-width="30" stroke-opacity=".14" stroke-linejoin="round" stroke-linecap="round"/><polyline points="315,660 370,660 370,605" fill="none" stroke="var(--mute,#5a6570)" stroke-width="30" stroke-opacity=".14" stroke-linejoin="round" stroke-linecap="round"/><polyline points="205,660 150,660 150,605" fill="none" stroke="var(--mute,#5a6570)" stroke-width="30" stroke-opacity=".14" stroke-linejoin="round" stroke-linecap="round"/><polyline points="150,440 370,440 370,660 150,660 150,440" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="187" y="433" width="36" height="14" rx="2" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="2"/><rect x="297" y="433" width="36" height="14" rx="2" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="2"/><rect x="187" y="653" width="36" height="14" rx="2" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="2"/><rect x="297" y="653" width="36" height="14" rx="2" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="2"/><rect x="143" y="477" width="14" height="36" rx="2" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="2"/><rect x="143" y="587" width="14" height="36" rx="2" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="2"/><rect x="363" y="477" width="14" height="36" rx="2" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="2"/><rect x="363" y="587" width="14" height="36" rx="2" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="2"/><circle cx="260" cy="440" r="4" fill="currentColor"/><circle cx="260" cy="660" r="4" fill="currentColor"/><circle cx="150" cy="550" r="4" fill="currentColor"/><circle cx="370" cy="550" r="4" fill="currentColor"/><text x="260" y="462" text-anchor="middle" class="cd-s">white + white</text><text x="260" y="648" text-anchor="middle" class="cd-s">white + white</text><text x="162" y="554" text-anchor="start" class="cd-s">black + black</text><text x="358" y="554" text-anchor="end" class="cd-s">black + black</text><circle cx="150" cy="440" r="4" fill="#d24b3e"/><text x="166" y="480" text-anchor="start" class="cd-b">Cell 1</text><text x="166" y="496" text-anchor="start" class="cd-s">front left</text><circle cx="370" cy="440" r="4" fill="#d24b3e"/><text x="354" y="480" text-anchor="end" class="cd-b">Cell 2</text><text x="354" y="496" text-anchor="end" class="cd-s">front right</text><circle cx="370" cy="660" r="4" fill="#d24b3e"/><text x="354" y="614" text-anchor="end" class="cd-b">Cell 3</text><text x="354" y="630" text-anchor="end" class="cd-s">back right</text><circle cx="150" cy="660" r="4" fill="#d24b3e"/><text x="166" y="614" text-anchor="start" class="cd-b">Cell 4</text><text x="166" y="630" text-anchor="start" class="cd-s">back left</text><polyline points="150,440 150,424 470,424 470,480 576,480" fill="none" stroke="#d24b3e" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><polyline points="370,440 370,432 440,432 440,600 576,600" fill="none" stroke="#d24b3e" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><polyline points="370,660 500,660 500,520 576,520" fill="none" stroke="#d24b3e" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><polyline points="150,660 150,684 540,684 540,560 576,560" fill="none" stroke="#d24b3e" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><text x="20" y="712" text-anchor="start" class="cd-s" style="fill:var(--mute,#5a6570)">Red: each cell's centre wire. The twelve wires join on a small board under the stand; four go on to the HX711.</text></svg><figcaption>Wire colours are the sensor's and the cells' own. Pin numbers match the sketches on this page.</figcaption></figure>
+  <div class="two" style="margin-top:24px">
+    <div>
+      <h3 style="font:600 18px Inter,sans-serif;margin:0 0 8px">Parts</h3>
+      <div class="scroll"><table><thead><tr><th>Ref</th><th>Part</th><th>Where</th></tr></thead><tbody><tr><td><b>F1</b></td><td>Fuse, 1 A slow-blow, in an in-line holder</td><td>in the live wire, before the HLK</td></tr><tr><td><b>U1</b></td><td>HLK-5M03, 230 V AC to 3.3 V, 5 W</td><td>mains bay</td></tr><tr><td><b>RV1</b></td><td>Varistor 10D561K</td><td>across the AC input, beside the HLK; Hi-Link lists it as required</td></tr><tr><td><b>C1</b></td><td>220 &micro;F electrolytic, 10 V or more</td><td>by the 3.3 V supply; its stripe (&minus;) to GND. Hi-Link recommends 100&ndash;220 &micro;F</td></tr><tr><td><b>C2</b></td><td>100 nF ceramic</td><td>beside C1</td></tr><tr><td><b>U2</b></td><td>ESP32 dev board (or an ESP-01, below)</td><td>on female headers</td></tr><tr><td><b>R1, R2</b></td><td>4.7 k&Omega; resistors</td><td>pull-ups on SDA and SCL</td></tr><tr><td><b>J1</b></td><td>1.25 mm 4-pin socket</td><td>for the sensor's plug</td></tr><tr><td><b>U3</b></td><td>HX711 module</td><td>only for weighing</td></tr></tbody></table></div>
+    </div>
+    <div>
+      <h3 style="font:600 18px Inter,sans-serif;margin:0 0 8px">Notes</h3>
+      <ul class="tips">
+        <li><b>C1 and C2 smooth the 3.3 V.</b> The ESP32 draws short bursts of up to about 0.5 A when Wi-Fi transmits, and the supply wires from the HLK add resistance. Fit them close to the ESP32's 3V3 and GND pins.</li>
+        <li><b>3.3 V only.</b> Feed the ESP32's 3V3 pin, not VIN or 5V. The sensor, the pull-ups and the HX711 all run on the same 3.3 V, so the I&sup2;C and HX711 signals never go above what the ESP32's pins take.</li>
+        <li><b>Keep mains in its bay.</b> Only the HLK's two output wires cross the wall to the 3.3 V side, through the notch in its top.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 id="esp01" style="font:600 20px Inter,sans-serif;margin:36px 0 8px">ESP-01 version</h3>
+  <p>An ESP-01 or ESP-01S (ESP8266) works in place of the ESP32, on the same perfboard with a 2 &times; 4 header. It has exactly four free pins, and this needs all four: GPIO 0 and 2 for the sensor, whose pull-ups also keep both pins high at power-on, as the ESP-01 needs to start up, and RX and TX for the HX711. Without the HX711 and load cells, RX and TX stay free. The power side, C1 and C2 are the same.</p>
+  <figure style="margin-top:20px;max-width:1100px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 724" role="img" aria-label="Circuit diagram. Mains live goes through a 1 A slow-blow fuse to the HLK-5M03, which makes 3.3 V. A varistor across the AC input protects it from surges. Capacitors C1, 220 microfarads, and C2, 100 nanofarads, sit across 3.3 V and ground. The 3.3 V feeds an ESP-01 (ESP8266). The sensor connects to GPIO 0 (SDA, green) and GPIO 2 (SCL, yellow), each pulled up to 3.3 V through 4.7 kilohms, plus 3.3 V (red) and ground (black). The HX711 connects DT to GPIO 3 (RX) and SCK to GPIO 1 (TX) and runs on 3.3 V. EN is tied to 3.3 V and RST pulled up through 10 kilohms. Four half-bridge load cells form one bridge: white wires joined between cells 1 and 2 and between 3 and 4, black wires between 2 and 3 and between 4 and 1. Centre wires go to the HX711: cell 1 to E+, cell 3 to E minus, cell 2 to A+, cell 4 to A minus." style="color:var(--ink,#10161c)"><style>.cd-t,.cd-s,.cd-b{font-family:Inter,system-ui,'Segoe UI',sans-serif;fill:currentColor}.cd-s{font-size:12.5px}.cd-b{font-size:14px;font-weight:600}</style><rect x="16" y="56" width="300" height="262" rx="8" fill="var(--red,#c8102e)" fill-opacity=".06" stroke="var(--red,#c8102e)" stroke-width="1.5" stroke-dasharray="6 4"/><text x="28" y="80" text-anchor="start" class="cd-b" style="fill:var(--red,#c8102e)">Mains bay: 230 V AC, dangerous</text><circle cx="52" cy="140" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="40" y="145" text-anchor="end" class="cd-b">L</text><circle cx="52" cy="260" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="40" y="265" text-anchor="end" class="cd-b">N</text><polyline points="56,140 92,140" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="148,140 190,140" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="92" y="131" width="56" height="18" rx="3" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="2"/><polyline points="92,140 148,140" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"/><text x="120" y="122" text-anchor="middle" class="cd-b">F1</text><text x="120" y="168" text-anchor="middle" class="cd-s">1 A slow-blow</text><circle cx="170" cy="140" r="4" fill="currentColor"/><circle cx="170" cy="260" r="4" fill="currentColor"/><polyline points="170,140 170,180" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="170,220 170,260" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="162" y="180" width="16" height="40" rx="2" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="2"/><polyline points="156,216 184,184" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><polyline points="156,216 150,216" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><text x="150" y="196" text-anchor="end" class="cd-b">RV1</text><text x="150" y="212" text-anchor="end" class="cd-s">10D561K</text><polyline points="56,260 190,260" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="190" y="108" width="112" height="184" rx="6" fill="var(--panel,#f3f6f8)" stroke="currentColor" stroke-width="2"/><text x="246" y="190" text-anchor="middle" class="cd-b">U1</text><text x="246" y="208" text-anchor="middle" class="cd-b">HLK-5M03</text><text x="246" y="226" text-anchor="middle" class="cd-s">3.3 V, 5 W</text><text x="198" y="144" text-anchor="start" class="cd-s">AC</text><text x="294" y="144" text-anchor="end" class="cd-s">+Vo</text><text x="198" y="264" text-anchor="start" class="cd-s">AC</text><text x="294" y="264" text-anchor="end" class="cd-s">−Vo</text><text x="28" y="308" text-anchor="start" class="cd-s" style="fill:var(--mute,#5a6570)">mains cord, in through the PG7 gland</text><polyline points="302,140 560,140" fill="none" stroke="var(--red,#c8102e)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><polyline points="302,260 560,260" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><text x="340" y="132" text-anchor="start" class="cd-b" style="fill:var(--red,#c8102e)">+3.3 V</text><text x="340" y="284" text-anchor="start" class="cd-b">GND</text><circle cx="400" cy="140" r="4" fill="var(--red,#c8102e)"/><circle cx="400" cy="260" r="4" fill="currentColor"/><polyline points="400,140 400,194" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="400,206 400,260" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="386,194 414,194" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M386 208 Q400 200 414 208" fill="none" stroke="currentColor" stroke-width="3"/><text x="382" y="188" text-anchor="end" class="cd-s">+</text><text x="418" y="196" text-anchor="start" class="cd-b">C1</text><text x="418" y="212" text-anchor="start" class="cd-s">220 µF</text><circle cx="490" cy="140" r="4" fill="var(--red,#c8102e)"/><circle cx="490" cy="260" r="4" fill="currentColor"/><polyline points="490,140 490,194" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="490,206 490,260" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="476,194 504,194" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><polyline points="476,206 504,206" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><text x="508" y="196" text-anchor="start" class="cd-b">C2</text><text x="508" y="212" text-anchor="start" class="cd-s">100 nF</text><rect x="560" y="100" width="200" height="220" rx="6" fill="var(--panel,#f3f6f8)" stroke="currentColor" stroke-width="2"/><text x="660" y="236" text-anchor="middle" class="cd-b">U2</text><text x="660" y="254" text-anchor="middle" class="cd-b">ESP-01(S)</text><text x="660" y="272" text-anchor="middle" class="cd-s">ESP8266</text><circle cx="560" cy="140" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="570" y="144" text-anchor="start" class="cd-s">VCC</text><circle cx="560" cy="260" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="570" y="264" text-anchor="start" class="cd-s">GND</text><circle cx="760" cy="170" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="750" y="174" text-anchor="end" class="cd-s">GPIO 0 (SDA)</text><circle cx="760" cy="210" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="750" y="214" text-anchor="end" class="cd-s">GPIO 2 (SCL)</text><circle cx="620" cy="320" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="620" y="292" text-anchor="middle" class="cd-s">RX</text><text x="620" y="308" text-anchor="middle" class="cd-s">GPIO 3</text><circle cx="700" cy="320" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="700" y="292" text-anchor="middle" class="cd-s">TX</text><text x="700" y="308" text-anchor="middle" class="cd-s">GPIO 1</text><circle cx="620" cy="100" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="620" y="120" text-anchor="middle" class="cd-s">EN</text><polyline points="620,96 620,82" fill="none" stroke="var(--red,#c8102e)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="610,82 630,82" fill="none" stroke="var(--red,#c8102e)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><text x="620" y="76" text-anchor="middle" class="cd-s" style="fill:var(--red,#c8102e)">3.3 V</text><circle cx="700" cy="100" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="700" y="120" text-anchor="middle" class="cd-s">RST</text><polyline points="700,96 700,30" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="693" y="44" width="14" height="36" rx="2" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="2"/><polyline points="700,30 700,16" fill="none" stroke="var(--red,#c8102e)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="690,16 710,16" fill="none" stroke="var(--red,#c8102e)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><text x="700" y="10" text-anchor="middle" class="cd-s" style="fill:var(--red,#c8102e)">3.3 V</text><text x="714" y="58" text-anchor="start" class="cd-b">R3</text><text x="714" y="74" text-anchor="start" class="cd-s">10 k</text><text x="800" y="390" text-anchor="start" class="cd-s" style="fill:var(--mute,#5a6570)">ESP-01S: R3 and the EN link are</text><text x="800" y="406" text-anchor="start" class="cd-s" style="fill:var(--mute,#5a6570)">already on the module</text><polyline points="764,170 940,170" fill="none" stroke="#2e9b45" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><polyline points="764,210 940,210" fill="none" stroke="#c99a00" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="812" cy="170" r="4" fill="#2e9b45"/><polyline points="812,170 812,70" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="805" y="94" width="14" height="36" rx="2" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="2"/><circle cx="862" cy="210" r="4" fill="#c99a00"/><polyline points="862,210 862,70" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="855" y="94" width="14" height="36" rx="2" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="2"/><polyline points="812,70 920,70 920,130 936,130" fill="none" stroke="var(--red,#c8102e)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="837" cy="70" r="4" fill="var(--red,#c8102e)"/><circle cx="862" cy="70" r="4" fill="var(--red,#c8102e)"/><polyline points="837,70 837,56" fill="none" stroke="var(--red,#c8102e)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="827,56 847,56" fill="none" stroke="var(--red,#c8102e)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><text x="837" y="50" text-anchor="middle" class="cd-s" style="fill:var(--red,#c8102e)">3.3 V</text><text x="800" y="112" text-anchor="end" class="cd-b">R1</text><text x="800" y="128" text-anchor="end" class="cd-s">4.7 k</text><text x="876" y="112" text-anchor="start" class="cd-b">R2</text><text x="876" y="128" text-anchor="start" class="cd-s">4.7 k</text><polyline points="940,260 905,260 905,266" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><polyline points="905,266 905,278" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="893,278 917,278" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="897,282 913,282" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="901,286 909,286" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="940" y="100" width="140" height="190" rx="6" fill="var(--panel,#f3f6f8)" stroke="currentColor" stroke-width="2"/><circle cx="940" cy="130" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="950" y="134" text-anchor="start" class="cd-s">VCC</text><text x="1000" y="134" text-anchor="start" class="cd-s" style="fill:var(--mute,#5a6570)">red</text><circle cx="940" cy="170" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="950" y="174" text-anchor="start" class="cd-s">SDA</text><text x="1000" y="174" text-anchor="start" class="cd-s" style="fill:var(--mute,#5a6570)">green</text><circle cx="940" cy="210" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="950" y="214" text-anchor="start" class="cd-s">SCL</text><text x="1000" y="214" text-anchor="start" class="cd-s" style="fill:var(--mute,#5a6570)">yellow</text><circle cx="940" cy="260" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="950" y="264" text-anchor="start" class="cd-s">GND</text><text x="1000" y="264" text-anchor="start" class="cd-s" style="fill:var(--mute,#5a6570)">black</text><text x="1072" y="280" text-anchor="end" class="cd-b">J1</text><text x="1010" y="318" text-anchor="middle" class="cd-b">DYP L06 sensor (MCW)</text><text x="1010" y="336" text-anchor="middle" class="cd-s">1.25 mm 4-pin plug, I²C 0x74</text><polyline points="620,324 620,440" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="700,324 700,440" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="580" y="440" width="200" height="200" rx="6" fill="var(--panel,#f3f6f8)" stroke="currentColor" stroke-width="2"/><text x="680" y="530" text-anchor="middle" class="cd-b">U3</text><text x="680" y="548" text-anchor="middle" class="cd-b">HX711</text><text x="680" y="566" text-anchor="middle" class="cd-s">load-cell amplifier</text><circle cx="620" cy="440" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="620" y="458" text-anchor="middle" class="cd-s">DT</text><circle cx="700" cy="440" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="700" y="458" text-anchor="middle" class="cd-s">SCK</text><circle cx="580" cy="480" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="590" y="484" text-anchor="start" class="cd-s">E+</text><circle cx="580" cy="520" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="590" y="524" text-anchor="start" class="cd-s">E−</text><circle cx="580" cy="560" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="590" y="564" text-anchor="start" class="cd-s">A−</text><circle cx="580" cy="600" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="590" y="604" text-anchor="start" class="cd-s">A+</text><circle cx="780" cy="480" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="770" y="484" text-anchor="end" class="cd-s">VCC</text><circle cx="780" cy="520" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="770" y="524" text-anchor="end" class="cd-s">GND</text><circle cx="780" cy="560" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="770" y="564" text-anchor="end" class="cd-s">B−</text><circle cx="780" cy="600" r="3.5" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="1.6"/><text x="770" y="604" text-anchor="end" class="cd-s">B+</text><polyline points="784,480 840,480" fill="none" stroke="var(--red,#c8102e)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><polyline points="840,480 840,466" fill="none" stroke="var(--red,#c8102e)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="830,466 850,466" fill="none" stroke="var(--red,#c8102e)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><text x="840" y="460" text-anchor="middle" class="cd-s" style="fill:var(--red,#c8102e)">3.3 V</text><polyline points="784,520 840,520 840,526" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><polyline points="840,526 840,538" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="828,538 852,538" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="832,542 848,542" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="836,546 844,546" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="792" y="584" text-anchor="start" class="cd-s" style="fill:var(--mute,#5a6570)">B± not used</text><text x="20" y="392" text-anchor="start" class="cd-b">Load cells: four 50 kg half bridges</text><text x="20" y="410" text-anchor="start" class="cd-s" style="fill:var(--mute,#5a6570)">joined into one full bridge</text><polyline points="205,440 150,440 150,495" fill="none" stroke="var(--mute,#5a6570)" stroke-width="30" stroke-opacity=".14" stroke-linejoin="round" stroke-linecap="round"/><polyline points="315,440 370,440 370,495" fill="none" stroke="var(--mute,#5a6570)" stroke-width="30" stroke-opacity=".14" stroke-linejoin="round" stroke-linecap="round"/><polyline points="315,660 370,660 370,605" fill="none" stroke="var(--mute,#5a6570)" stroke-width="30" stroke-opacity=".14" stroke-linejoin="round" stroke-linecap="round"/><polyline points="205,660 150,660 150,605" fill="none" stroke="var(--mute,#5a6570)" stroke-width="30" stroke-opacity=".14" stroke-linejoin="round" stroke-linecap="round"/><polyline points="150,440 370,440 370,660 150,660 150,440" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="187" y="433" width="36" height="14" rx="2" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="2"/><rect x="297" y="433" width="36" height="14" rx="2" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="2"/><rect x="187" y="653" width="36" height="14" rx="2" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="2"/><rect x="297" y="653" width="36" height="14" rx="2" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="2"/><rect x="143" y="477" width="14" height="36" rx="2" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="2"/><rect x="143" y="587" width="14" height="36" rx="2" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="2"/><rect x="363" y="477" width="14" height="36" rx="2" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="2"/><rect x="363" y="587" width="14" height="36" rx="2" fill="var(--bg,#fff)" stroke="currentColor" stroke-width="2"/><circle cx="260" cy="440" r="4" fill="currentColor"/><circle cx="260" cy="660" r="4" fill="currentColor"/><circle cx="150" cy="550" r="4" fill="currentColor"/><circle cx="370" cy="550" r="4" fill="currentColor"/><text x="260" y="462" text-anchor="middle" class="cd-s">white + white</text><text x="260" y="648" text-anchor="middle" class="cd-s">white + white</text><text x="162" y="554" text-anchor="start" class="cd-s">black + black</text><text x="358" y="554" text-anchor="end" class="cd-s">black + black</text><circle cx="150" cy="440" r="4" fill="#d24b3e"/><text x="166" y="480" text-anchor="start" class="cd-b">Cell 1</text><text x="166" y="496" text-anchor="start" class="cd-s">front left</text><circle cx="370" cy="440" r="4" fill="#d24b3e"/><text x="354" y="480" text-anchor="end" class="cd-b">Cell 2</text><text x="354" y="496" text-anchor="end" class="cd-s">front right</text><circle cx="370" cy="660" r="4" fill="#d24b3e"/><text x="354" y="614" text-anchor="end" class="cd-b">Cell 3</text><text x="354" y="630" text-anchor="end" class="cd-s">back right</text><circle cx="150" cy="660" r="4" fill="#d24b3e"/><text x="166" y="614" text-anchor="start" class="cd-b">Cell 4</text><text x="166" y="630" text-anchor="start" class="cd-s">back left</text><polyline points="150,440 150,424 470,424 470,480 576,480" fill="none" stroke="#d24b3e" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><polyline points="370,440 370,432 440,432 440,600 576,600" fill="none" stroke="#d24b3e" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><polyline points="370,660 500,660 500,520 576,520" fill="none" stroke="#d24b3e" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><polyline points="150,660 150,684 540,684 540,560 576,560" fill="none" stroke="#d24b3e" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><text x="20" y="712" text-anchor="start" class="cd-s" style="fill:var(--mute,#5a6570)">Red: each cell's centre wire. The twelve wires join on a small board under the stand; four go on to the HX711.</text></svg><figcaption>The ESP-01 version. Only the microcontroller and its pins differ from the drawing above.</figcaption></figure>
+  <div class="two" style="margin-top:24px">
+    <div>
+      <h3 style="font:600 18px Inter,sans-serif;margin:0 0 8px">Setting it up</h3>
+      <ul class="tips">
+        <li><b>The HX711 takes the serial port.</b> RX and TX become its DT and SCK, so the ESP32 sketch's Serial Monitor calibration can't work. This sketch shows the readings and does the calibration on a small web page instead.</li>
+        <li><b>First upload with a USB adapter</b> made for the ESP-01, with a programming switch or GPIO 0 held to GND while it powers up. Take the ESP-01 off its header for that. In the Arduino IDE pick <i>Generic ESP8266 Module</i>, flash size <i>1MB (FS:none OTA:~502KB)</i>, and install the <i>HX711 Arduino Library</i> by Bogdan Necula.</li>
+        <li><b>After that, upload over Wi-Fi:</b> the board shows up as the network port <i>lpg</i>, and the IDE asks for the <code>UPDATE_PASSWORD</code> you set.</li>
+        <li><b>Open its page</b> at <code>http://lpg.local</code>, or at the address your router gave it. It refreshes every 5 seconds.</li>
+        <li><b>Is the cylinder seated?</b> The page says so, and so does <code>/state</code>. Seated means the sensor hears the liquid through the cylinder&rsquo;s bottom, which it only does when the bottom sits flat on the cup with grease between them, and, with the load cells, 5 kg or more is on the platform. An empty cylinder gives no echo, so it shows as not seated.</li>
+        <li><b>Home Assistant</b> reads <code>http://&lt;its address&gt;/state</code>, which answers in JSON, for example <code>{"seated":true,"level_mm":412,"kg":28.4,"gas_kg":11.3}</code>. Add the lines below to <code>configuration.yaml</code> with the ESP-01&rsquo;s address (give it a fixed one in your router), and turn a light on or send a notification with an automation when <i>LPG cylinder seated</i> changes. The ESP-01 has no free pin for an LED on the box, so Home Assistant shows it instead.</li>
+        <li><b>Calibrate once:</b> with the platform empty, press <i>Zero</i>. Then put on something whose weight you know, type it in and press <i>Calibrate</i>. Both are kept through a power cut.</li>
+        <li><b>ESP-01S or ESP-01?</b> The ESP-01S already pulls EN and RST up on the module, so on perfboard you can leave out R3 and the EN link; the original ESP-01 needs them. The PCB below has both, which is fine for either.</li>
+      </ul>
+    </div>
+    <div>
+      <h3 style="font:600 18px Inter,sans-serif;margin:0 0 8px">Sketch</h3>
+<pre style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;font-size:13px;overflow-x:auto"><code>// ESP-01 (ESP8266): DYP L06 sensor on GPIO 0 (SDA) and 2 (SCL); HX711 on GPIO 3 (RX, DT) and 1 (TX, SCK).
+// TX and RX are HX711 pins, so there's no serial port: readings and calibration are on a web page, and updates go
+// over Wi-Fi (Arduino IDE: Tools &gt; Port &gt; the network port "lpg"). Home Assistant reads http://lpg.local/state (JSON).
+// Board: "Generic ESP8266 Module", Flash size "1MB (FS:none OTA:~502KB)".
+// Libraries: "HX711 Arduino Library" by Bogdan Necula.
+#include &lt;ESP8266WiFi.h&gt;
+#include &lt;ESP8266WebServer.h&gt;
+#include &lt;ArduinoOTA.h&gt;
+#include &lt;EEPROM.h&gt;
+#include &lt;Wire.h&gt;
+#include "HX711.h"
+
+const char *WIFI_NAME = "your-wifi";
+const char *WIFI_PASSWORD = "your-password";
+const char *UPDATE_PASSWORD = "choose-one";   // the Arduino IDE asks for it when you upload over Wi-Fi
+const bool WEIGH = true;          // false without the HX711 and load cells
+const float GAS_KG = 14.2;        // gas in a full domestic cylinder
+const uint8_t L06 = 0x74;         // the sensor's I2C address
+
+ESP8266WebServer web(80);
+HX711 scale;
+
+struct Saved { uint32_t mark; long zero; float perKg; float fullKg; } saved;
+const uint32_t MARK = 0x4C504731;  // tells a saved calibration from blank flash
+
+int levelMm = -1;                  // liquid height, -1 until the sensor answers
+int misses = 3;                    // readings in a row with no echo: the sensor only hears one through a seated cylinder
+float kg = 0;                      // on the platform
+bool measuring = false;
+unsigned long levelAt = 0, weighAt = 0;
+
+void save() { EEPROM.put(0, saved); EEPROM.commit(); }
+
+// Starts a measurement, then reads it 800 ms later, without stopping the web page meanwhile.
+void pollLevel() {
+  if (!measuring &amp;&amp; millis() - levelAt &gt;= 2000) {
+    Wire.beginTransmission(L06);
+    Wire.write(0x10); Wire.write(0xB0);       // measure (filtered)
+    measuring = Wire.endTransmission() == 0;
+    if (!measuring) { levelMm = -1; if (misses &lt; 3) misses++; }
+    levelAt = millis();
+  } else if (measuring &amp;&amp; millis() - levelAt &gt;= 800) {
+    measuring = false;
+    Wire.beginTransmission(L06);
+    Wire.write(0x02);                         // distance register
+    Wire.endTransmission(false);
+    if (Wire.requestFrom(L06, (uint8_t)2) != 2) { levelMm = -1; if (misses &lt; 3) misses++; return; }
+    int high = Wire.read();                   // high byte first
+    int low = Wire.read();
+    levelMm = (high &lt;&lt; 8) | low;
+    if (levelMm &gt; 0) misses = 0;
+    else if (misses &lt; 3) misses++;
+  }
+}
+
+// Seated: the sensor hears the liquid through the cylinder's bottom (one missed reading is allowed), and with the load
+// cells, something of 5 kg or more is on the platform. An empty cylinder gives no echo, so it shows as not seated.
+bool seated() { return misses &lt; 3 &amp;&amp; (!WEIGH || kg &gt;= 5); }
+
+void pollWeight() {
+  if (!WEIGH || millis() - weighAt &lt; 2000 || !scale.is_ready()) return;
+  weighAt = millis();
+  kg = scale.get_units(5);
+  if (kg &lt; 5) saved.fullKg = 0;               // nothing on the platform
+  else if (kg &gt; saved.fullKg + 5) {           // a new cylinder went on
+    saved.fullKg = kg;
+    save();
+  }
+}
+
+void showPage() {
+  String s = F("&lt;!doctype html&gt;&lt;meta name=viewport content='width=device-width'&gt;&lt;meta http-equiv=refresh content=5&gt;"
+               "&lt;title&gt;LPG&lt;/title&gt;&lt;body style='font:18px system-ui;margin:24px'&gt;&lt;h1&gt;LPG&lt;/h1&gt;");
+  s += F("&lt;p&gt;Cylinder: &lt;b&gt;"); s += seated() ? F("seated") : F("not seated"); s += F("&lt;/b&gt;&lt;/p&gt;");
+  s += F("&lt;p&gt;Liquid height: &lt;b&gt;");
+  if (levelMm &lt; 0) s += F("no reading");
+  else { s += levelMm; s += F(" mm"); }
+  s += F("&lt;/b&gt;&lt;/p&gt;");
+  if (WEIGH) {
+    s += F("&lt;p&gt;On the platform: &lt;b&gt;"); s += String(kg, 2); s += F(" kg&lt;/b&gt;");
+    if (saved.fullKg &gt; 0) { s += F("&lt;br&gt;Gas left: &lt;b&gt;"); s += String(GAS_KG - (saved.fullKg - kg), 2); s += F(" kg&lt;/b&gt;"); }
+    s += F("&lt;/p&gt;&lt;h2&gt;Calibrate&lt;/h2&gt;"
+           "&lt;form method=post action=/zero&gt;&lt;button&gt;Zero&lt;/button&gt; with nothing on the platform&lt;/form&gt;&lt;br&gt;"
+           "&lt;form method=post action=/known&gt;&lt;input name=kg size=5 value=5&gt; kg on it now "
+           "&lt;button&gt;Calibrate&lt;/button&gt;&lt;/form&gt;");
+  }
+  web.send(200, "text/html", s);
+}
+
+// For Home Assistant: {"seated":true,"level_mm":412,"kg":28.4,"gas_kg":11.3}, null where there's no value
+void showState() {
+  String s = F("{\"seated\":"); s += seated() ? F("true") : F("false");
+  s += F(",\"level_mm\":"); s += levelMm &gt; 0 ? String(levelMm) : String(F("null"));
+  if (WEIGH) {
+    s += F(",\"kg\":"); s += String(kg, 2);
+    s += F(",\"gas_kg\":"); s += saved.fullKg &gt; 0 ? String(GAS_KG - (saved.fullKg - kg), 2) : String(F("null"));
+  }
+  s += '}';
+  web.send(200, "application/json", s);
+}
+
+void backToPage() { web.sendHeader("Location", "/"); web.send(303); }
+
+void setup() {
+  // no Serial.begin(): GPIO 1 and 3 belong to the HX711
+  Wire.begin(0, 2);                           // SDA, SCL
+  Wire.setClockStretchLimit(1500);            // let the sensor hold the clock while it's busy
+  EEPROM.begin(sizeof(Saved));
+  EEPROM.get(0, saved);
+  if (saved.mark != MARK) saved = { MARK, 0, 1.0f, 0 };
+  if (WEIGH) {
+    scale.begin(3, 1);                        // DT, SCK
+    scale.set_offset(saved.zero);
+    scale.set_scale(saved.perKg);
+  }
+  WiFi.mode(WIFI_STA);
+  WiFi.hostname("lpg");
+  WiFi.begin(WIFI_NAME, WIFI_PASSWORD);
+  ArduinoOTA.setHostname("lpg");
+  ArduinoOTA.setPassword(UPDATE_PASSWORD);
+  ArduinoOTA.begin();
+  web.on("/", showPage);
+  web.on("/state", showState);
+  if (WEIGH) web.on("/zero", HTTP_POST, [] {
+    scale.tare(20);
+    saved.zero = scale.get_offset();
+    save(); backToPage();
+  });
+  if (WEIGH) web.on("/known", HTTP_POST, [] {
+    float known = web.arg("kg").toFloat();
+    if (known &gt; 0) {
+      scale.set_scale(scale.get_value(20) / known);
+      saved.perKg = scale.get_scale();
+      save();
+    }
+    backToPage();
+  });
+  web.begin();
+}
+
+void loop() {
+  ArduinoOTA.handle();
+  web.handleClient();
+  pollLevel();
+  pollWeight();
+}
+</code></pre>
+      <h3 style="font:600 18px Inter,sans-serif;margin:0 0 8px">Home Assistant</h3>
+<pre style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;font-size:13px;overflow-x:auto"><code>rest:
+  - resource: http://192.168.1.50/state   # the ESP-01's address
+    scan_interval: 10
+    binary_sensor:
+      - name: "LPG cylinder seated"
+        value_template: "{{ value_json.seated }}"
+    sensor:
+      - name: "LPG liquid height"
+        value_template: "{{ value_json.level_mm }}"
+        unit_of_measurement: "mm"
+      - name: "LPG gas left"
+        value_template: "{{ value_json.gas_kg }}"
+        unit_of_measurement: "kg"
+</code></pre>
+    </div>
+  </div>
+
+  <h3 id="pcb" style="font:600 20px Inter,sans-serif;margin:36px 0 8px">PCB for the ESP-01 version</h3>
+  <p>Everything on one board, 120 &times; 50 mm, two layers: the mains terminal, the varistor and the HLK-5M03 on the left; the ESP-01 and the HX711 module in sockets on the right; screw terminals for the load cells and a socket for the sensor by a notch in the edge, where the wires come up through the box floor. Designed in KiCad, and KiCad's design rule check passes.</p>
+  <figure style="margin-top:16px;max-width:900px"><img src="pcb-3d.png" alt="3D view of the PCB: the black HLK-5M03 power module on the left with the green mains terminal and blue varistor, the screw terminal for the load cells and the resistors in the middle, the ESP-01 socket top right and the two HX711 sockets bottom right" style="width:100%;border-radius:8px"></figure>
+  <div class="two" style="margin-top:24px">
+    <div>
+      <h3 style="font:600 18px Inter,sans-serif;margin:0 0 8px">Before you order</h3>
+      <ul class="tips">
+        <li><b>Print the 1:1 check sheet</b> (<code>check-1to1.pdf</code>) at 100 %, with no "fit to page". Its 50 mm bar must measure 50 mm. Then lay your HLK-5M03, ESP-01 and HX711 module on it and check the pins land on the pads.</li>
+        <li><b>Measure your HX711 module.</b> The sockets are drawn 30.48 mm apart, with E+ and GND at the same end. That's typical for the green module, but boards differ, so check yours: if it's different, the drawing gets one new number.</li>
+      </ul>
+    </div>
+    <div>
+      <h3 style="font:600 18px Inter,sans-serif;margin:0 0 8px">Ordering and building</h3>
+      <ul class="tips">
+        <li><b>Order</b> by uploading <code>lpg-sensor-gerbers.zip</code> to JLCPCB or PCBWay: 2 layers, 1.6 mm, the default options.</li>
+        <li><b>Mains is kept apart:</b> 8 mm or more from every 230 V track and pad to anything on the 3.3 V side, a rule KiCad checks, and no copper pour in the mains corner. The fuse stays in the cord's in-line holder.</li>
+        <li><b>Sensor cable:</b> the board takes a 4-pin JST XH plug (2.5 mm, often sold as 2.54 mm), wired from the top 1 3V3, 2 GND, 3 SCL, 4 SDA, as printed on the board. The sensor&rsquo;s own lead ends in a 1.25 mm plug, so join the XH kit&rsquo;s cable to it: to a 1.25 mm 4-pin pigtail that takes the sensor&rsquo;s plug, or to the sensor&rsquo;s wires with the plug cut off. Match the wires by job, not colour, since the kit&rsquo;s colours are its own: the sensor&rsquo;s red to pin 1, black to 2, yellow to 3 and green to 4. Solder and heat-shrink each joint, and check the joined cable reaches the box with the slack loop.</li>
+        <li><b>Solder the low parts first:</b> resistors, C2, the sockets, then C1, the terminals, the varistor and the HLK last. The ESP-01 and HX711 plug in afterwards.</li>
+        <li><b>Test before the ESP-01 goes in:</b> with the board powered, measure 3.3 V between the socket's VCC and GND pins.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 id="pcb-box" style="font:600 20px Inter,sans-serif;margin:36px 0 8px">Box for the PCB</h3>
+  <p>The <a href="#box">electronics box</a> above, 20 mm longer and without its inside wall: 149.8 &times; 58.8 &times; 35 mm outside. The board lies on four posts, 6 mm off the floor, with a pin on each going up through its corner hole; its own pins reach 3.3 mm below it. Two clips at each end snap over its edge, and the lid&rsquo;s four catches click into slots in the long walls, so nothing in the box is screwed. Its notched edge is on the stand&rsquo;s side, over the hole the wires come up through, so the sensor and load-cell wires come up through the notch next to their sockets. Its mains end faces the cord gland, which moves to that end wall, so the cord&rsquo;s wires run straight into the terminal, with 18 mm between the gland&rsquo;s wall and the board. The HLK&rsquo;s top is 4 mm under the lid. It&rsquo;s drawn in the <a href="#box">electronics box</a> section, and the 3D model above shows it with the board in.</p>
+  <figure style="margin-top:16px;max-width:900px"><img src="pcb-box.png" alt="3D view of the longer box with its lid off and the PCB inside on four posts, held by clips at its ends: the mains terminal and varistor at the near end, facing the cord gland's hole in the end wall, the HLK-5M03 next to them, and the load-cell terminal, resistors and sockets towards the far end. Slots for the lid's catches are in both long walls, and the plate under the box's back edge sticks out below it." style="width:100%;border-radius:8px"></figure>
+  <div class="two" style="margin-top:24px">
+    <div>
+      <h3 style="font:600 18px Inter,sans-serif;margin:0 0 8px">Printing</h3>
+      <ul class="tips">
+        <li><b>Files:</b> <code>box_pcb.stl</code>, <code>lid_pcb.stl</code> and <code>bracket_pcb.stl</code> (150 &times; 40 &times; 6 mm), in place of the perfboard box&rsquo;s three. Same settings: the box upright on its plate with supports from the bed under the floor, the lid top face down, the bracket groove up.</li>
+        <li><b>In the model,</b> <code>electronics = "pcb"</code> in <code>lpg-stand.scad</code> picks this box, and <code>part = "box_with_pcb"</code> shows it with the board in it.</li>
+      </ul>
+    </div>
+    <div>
+      <h3 style="font:600 18px Inter,sans-serif;margin:0 0 8px">Fitting</h3>
+      <ul class="tips">
+        <li><b>Screws:</b> only the bracket&rsquo;s (4 wood screws, 4 &times; 16, and 2 M3 &times; 12). The board and the lid clip in.</li>
+        <li><b>Order:</b> fit the box and bracket to the stand first, with the wires up through the plate&rsquo;s hole. Then put the cord through the gland and screw its wires into J2 with the board held up at that end: live to pin 2, neutral to pin 1. Lower the board over the four pins and press its ends down until the clips click over them. Plug in the sensor, screw the load-cell wires into J3, and put the ESP-01 and HX711 in last.</li>
+        <li><b>Taking the board out:</b> push the two clips at one end outward and lift that end off its pins. Unplug the mains first.</li>
+        <li><b>Clips too stiff or too loose?</b> They&rsquo;re drawn for PETG. In <code>lpg-stand.scad</code>, <code>clip</code> sets the board clips&rsquo; arm thickness and how far their catch reaches over the board; <code>lid_tab</code> does the same for the lid.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="band panel">
+<div class="wrap two">
+  <div>
+    <h2>Wiring</h2>
+    <p>The MCW version talks I²C, so it needs four wires. It runs on 3.3 to 5 V, so it works on an ESP32 or a 5 V Arduino. DYP rates its accuracy at &plusmn;(5 mm + 1%) between 0 and 35 &deg;C, through steel 1 to 5 mm thick.</p>
+    <svg viewBox="0 0 520 230" role="img" aria-label="Sensor VCC to 3.3 V, GND to GND, SDA to GPIO21 on an ESP32 (A4 on an Arduino Uno), SCL to GPIO22 (A5).">
+      <rect x="10" y="20" width="140" height="190" rx="10" fill="currentColor"/>
+      <text x="80" y="48" text-anchor="middle" class="b" style="fill:var(--bg)">Sensor</text>
+      <rect x="370" y="20" width="140" height="190" rx="10" fill="none" stroke="currentColor" stroke-width="2"/>
+      <text x="440" y="48" text-anchor="middle" class="b">ESP32</text>
+      <g id="w"></g>
+    </svg>
+    <div class="scroll">
+    <table>
+      <thead><tr><th>Sensor</th><th>Wire</th><th>ESP32</th><th>Arduino Uno</th></tr></thead>
+      <tbody id="pins"></tbody>
+    </table>
+    </div>
+    <p class="note">From DYP's L06 datasheet: red VCC, black GND, yellow SCL, green SDA, on a 1.25 mm 4-pin plug. Add pull-up resistors of 3 to 10 k&Omega; from SDA and SCL to VCC. The address is 0x74 (DYP writes it as 0xE8). On the <a href="#pcb">PCB</a>, all of this is done for you: the sensor plugs into J1, the pull-ups are R1 and R2, and SDA and SCL go to the ESP-01&rsquo;s GPIO 0 and 2.</p>
+    <h3 style="font:600 18px Inter,sans-serif;margin:18px 0 8px">Reading it</h3>
+    <p>Write 0xB0 to register 0x10 to start a measurement, wait 800 ms, then read two bytes from register 0x02: the liquid height in millimetres, high byte first.</p>
+<pre style="background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;font-size:13px;overflow-x:auto"><code>#include &lt;Wire.h&gt;
+const uint8_t L06 = 0x74;
+
+int readLevelMm() {
+  Wire.beginTransmission(L06);
+  Wire.write(0x10); Wire.write(0xB0);   // measure (filtered)
+  if (Wire.endTransmission() != 0) return -1;
+  delay(800);
+  Wire.beginTransmission(L06);
+  Wire.write(0x02);                     // distance register
+  Wire.endTransmission(false);
+  if (Wire.requestFrom(L06, (uint8_t)2) != 2) return -1;
+  int high = Wire.read();               // high byte first
+  int low = Wire.read();
+  return (high &lt;&lt; 8) | low;
+}
+
+void setup() { Serial.begin(115200); Wire.begin(); }
+void loop() { Serial.println(readLevelMm()); delay(2000); }</code></pre>
+  </div>
+  <div>
+    <h2>Mounting tips</h2>
+    <ul class="tips">
+      <li><b>Centre of the bottom dome.</b> The cylinder must stand upright, and the sensor must face straight up.</li>
+      <li><b>Test with gel first.</b> Stick the supplied foam ring on the sensor, fill its centre with couplant gel, and move the sensor around the bottom centre while watching the echo in DYP's PC tool, until the echoes are clean.</li>
+      <li><b>Then glue it for good.</b> Wipe off the gel, fill the sensor's centre with mixed AB glue (epoxy), peel the ring's top layer and press it on. It sets in 5 to 10 minutes and is fully cured in about an hour at 25 &deg;C. There's no magnet.</li>
+      <li><b>Swapped cylinders.</b> If your gas agency gives you a different cylinder at each refill, don't glue it: a glued sensor leaves with the old cylinder. Use the spring stand above instead.</li>
+      <li><b>Clean, smooth spot.</b> Remove rust and dirt, and keep at least 10 cm of liquid in the cylinder while you install it. A sticker or thick label there can block the sound.</li>
+      <li><b>The last 30 mm is blind.</b> It can't measure below 30 mm of liquid, so treat a reading near 30 mm as "almost empty".</li>
+      <li><b>Calibrate to percent.</b> Note <b>h</b> on a full cylinder and on one nearly empty, then map between the two. Cylinders differ in size.</li>
+      <li><b>Tuned for liquefied gas.</b> If you test with water, the heights may read differently, because sound travels at a different speed in it.</li>
+    </ul>
+  </div>
+</div>
+</section>
+
+<section class="band" id="weigh">
+<div class="wrap">
+  <h2>Another way: weigh the cylinder</h2>
+  <p>Instead of listening through the bottom, weigh the whole cylinder. The gas left is what the cylinder weighs now minus what it weighed empty. This works on steel and composite cylinders alike, needs no grease, and doesn't care where the cylinder's bottom dome is. </p>
+  <p>The four load cells become the stand's feet, the way a bathroom scale works: one under each corner of the board, standing on a printed foot. The board, the cylinder and everything on them rest on the four cells, and the ultrasonic stand can stay in the centre, so one stand gives you both readings. The cells are the square 50 kg half-bridge kind; one alone is only half of a measuring bridge, so four are wired together into one, read by an HX711.</p>
+  <figure style="margin-top:20px"><svg viewBox="0 0 860 480" role="img" aria-label="Side view of the stand on four load-cell feet. The board stands on a load cell near each corner, each in a printed holder screwed to an MDF spacer under the board, with a printed foot on its centre bump. The cylinder stands on the board, so its whole weight goes through the four cells. The ultrasonic stand can stay in the centre, and the cells' wires run under the board to the HX711 in the box on the board's edge."><line x1="10" y1="420.0" x2="802.2" y2="420.0" stroke="var(--mute)" stroke-width="1.5"/><polygon points="72.0,420.0 120.0,420.0 120.0,415.2 105.6,402.4 105.6,397.6 86.4,397.6 86.4,402.4 72.0,415.2" style="fill:#2b2f33;stroke:currentColor;stroke-width:1"/><rect x="89.6" y="398.1" width="12.8" height="1.9" rx="0" style="fill:#c9ced4;stroke:currentColor;stroke-width:1"/><rect x="68.8" y="387.5" width="54.4" height="10.6" rx="0" style="fill:#c9ced4;stroke:currentColor;stroke-width:1"/><rect x="52.8" y="381.1" width="86.4" height="6.4" rx="0" style="fill:#3b74c4;stroke:currentColor;stroke-width:1"/><rect x="75.2" y="384.3" width="41.6" height="3.2" rx="0" style="fill:var(--bg);stroke:currentColor;stroke-width:0.8"/><rect x="63.5" y="387.5" width="4.8" height="6.4" rx="0" style="fill:#3b74c4;stroke:currentColor;stroke-width:1"/><rect x="123.7" y="387.5" width="4.8" height="6.4" rx="0" style="fill:#3b74c4;stroke:currentColor;stroke-width:1"/><rect x="48.0" y="353.9" width="96.0" height="27.2" rx="0" style="fill:#b8895a;opacity:.9;stroke:#7a5634;stroke-width:1"/><polygon points="610.2,420.0 658.2,420.0 658.2,415.2 643.8,402.4 643.8,397.6 624.6,397.6 624.6,402.4 610.2,415.2" style="fill:#2b2f33;stroke:currentColor;stroke-width:1"/><rect x="627.8" y="398.1" width="12.8" height="1.9" rx="0" style="fill:#c9ced4;stroke:currentColor;stroke-width:1"/><rect x="607.0" y="387.5" width="54.4" height="10.6" rx="0" style="fill:#c9ced4;stroke:currentColor;stroke-width:1"/><rect x="591.0" y="381.1" width="86.4" height="6.4" rx="0" style="fill:#3b74c4;stroke:currentColor;stroke-width:1"/><rect x="613.4" y="384.3" width="41.6" height="3.2" rx="0" style="fill:var(--bg);stroke:currentColor;stroke-width:0.8"/><rect x="601.8" y="387.5" width="4.8" height="6.4" rx="0" style="fill:#3b74c4;stroke:currentColor;stroke-width:1"/><rect x="661.9" y="387.5" width="4.8" height="6.4" rx="0" style="fill:#3b74c4;stroke:currentColor;stroke-width:1"/><rect x="586.2" y="353.9" width="96.0" height="27.2" rx="0" style="fill:#b8895a;opacity:.9;stroke:#7a5634;stroke-width:1"/><rect x="40.0" y="326.7" width="650.2" height="27.2" rx="0" style="fill:#b8895a;opacity:.9;stroke:#7a5634;stroke-width:1"/><rect x="296.3" y="321.9" width="137.6" height="4.8" rx="0" style="fill:#3b74c4;stroke:currentColor;stroke-width:1"/><rect x="296.3" y="353.9" width="137.6" height="4.8" rx="0" style="fill:#3b74c4;stroke:currentColor;stroke-width:1"/><rect x="317.8" y="358.7" width="94.7" height="26.4" rx="0" style="fill:#3b74c4;stroke:currentColor;stroke-width:1"/><rect x="333.1" y="302.7" width="64.0" height="19.2" rx="0" style="fill:#e8742c"/><rect x="99.5" y="301.1" width="22.4" height="25.6" rx="0" style="fill:#2e8b57"/><rect x="608.3" y="301.1" width="22.4" height="25.6" rx="0" style="fill:#2e8b57"/><path d="M149.8 326.7 L149.8 230.7 M580.4 326.7 L580.4 230.7" stroke="var(--red)" stroke-width="3" fill="none"/><path d="M113.9 46.7 L113.9 190.7 Q365.1 408.3 616.3 190.7 L616.3 46.7" stroke="var(--red)" stroke-width="3" fill="var(--red)" fill-opacity=".08"/><rect x="690.2" y="326.7" width="16.0" height="27.2" rx="0" style="fill:var(--steel);stroke:currentColor;stroke-width:1.2"/><rect x="642.2" y="353.9" width="64.0" height="9.6" rx="0" style="fill:var(--steel);stroke:currentColor;stroke-width:1.2"/><rect x="690.2" y="265.9" width="94.4" height="60.8" rx="0" style="fill:var(--steel);stroke:currentColor;stroke-width:1.5"/><polyline points="667.8,384.8 698.2,384.8 698.2,320.3" fill="none" stroke="#d24b3e" stroke-width="3"/><polyline points="129.6,384.8 147.2,384.8 147.2,356.3 583.0,356.3 583.0,384.8 667.8,384.8" fill="none" stroke="#d24b3e" stroke-width="3" stroke-dasharray="6 4"/><text x="737.4" y="255.9" text-anchor="middle" class="b">the box</text><text x="737.4" y="291.5" text-anchor="middle" class="sm" style="fill:#10161c">HX711 +</text><text x="737.4" y="307.5" text-anchor="middle" class="sm" style="fill:#10161c">ESP-01</text><text x="365.1" y="118.7" text-anchor="middle" class="b">cylinder</text><text x="365.1" y="136.7" text-anchor="middle" class="sm">about 30 kg full, 16 kg empty</text><text x="365.1" y="344.5" text-anchor="middle" class="wood">the stand's board</text><line x1="413.1" y1="323.5" x2="461.1" y2="243.5" stroke="var(--mute)" stroke-width="1"/><text x="462.7" y="239.5" text-anchor="start" class="sm">ultrasonic stand, if you use it too</text><line x1="96.0" y1="412.0" x2="126.0" y2="442.0" stroke="var(--mute)" stroke-width="1"/><text x="130.0" y="446.0" text-anchor="start" class="sm">a load-cell foot and MDF spacer at each corner (detail below)</text><text x="690.2" y="468.0" text-anchor="end" class="sm">dashed: the cells' wires, under the board to the box</text></svg><figcaption>To scale, drawn for your cylinder (foot ring 269 mm, B = 17 mm) in guide blocks made for 300 mm.</figcaption></figure>
+  <figure style="margin-top:20px"><svg viewBox="0 0 900 410" role="img" aria-label="Close-up of one corner. A 17 mm MDF spacer is glued and screwed under the board, and a printed holder is screwed under the spacer. The load cell sits in it with its centre bump facing down, its frame against the holder, and a 2 mm gap above its middle. A printed foot with a rubber pad stands on the floor; a dimple in its top holds the bump."><line x1="0" y1="390.0" x2="420.0" y2="390.0" stroke="var(--mute)" stroke-width="1.5"/><rect x="40.0" y="98.5" width="360.0" height="85.0" rx="0" style="fill:#b8895a;opacity:.9;stroke:#7a5634;stroke-width:1"/><polygon points="140.0,390.0 290.0,390.0 290.0,375.0 245.0,335.0 245.0,320.0 185.0,320.0 185.0,335.0 140.0,375.0" style="fill:#2b2f33;stroke:currentColor;stroke-width:1"/><rect x="195.0" y="321.5" width="40.0" height="6.0" rx="0" style="fill:#c9ced4;stroke:currentColor;stroke-width:1"/><rect x="130.0" y="288.5" width="170.0" height="33.0" rx="0" style="fill:#c9ced4;stroke:currentColor;stroke-width:1"/><rect x="80.0" y="268.5" width="270.0" height="20.0" rx="0" style="fill:#3b74c4;stroke:currentColor;stroke-width:1"/><rect x="150.0" y="278.5" width="130.0" height="10.0" rx="0" style="fill:var(--bg);stroke:currentColor;stroke-width:0.8"/><rect x="113.5" y="288.5" width="15.0" height="20.0" rx="0" style="fill:#3b74c4;stroke:currentColor;stroke-width:1"/><rect x="301.5" y="288.5" width="15.0" height="20.0" rx="0" style="fill:#3b74c4;stroke:currentColor;stroke-width:1"/><rect x="65.0" y="183.5" width="300.0" height="85.0" rx="0" style="fill:#b8895a;opacity:.9;stroke:#7a5634;stroke-width:1"/><rect x="105.0" y="385.0" width="220.0" height="5.0" rx="0" style="fill:#555"/><text x="320.0" y="143.5" text-anchor="middle" class="wood">board</text><text x="215.0" y="50.0" text-anchor="middle" class="b">One corner, from the side</text><line x1="340.0" y1="220.0" x2="460.0" y2="205.0" stroke="var(--mute)" stroke-width="1"/><text x="466.0" y="209.0" text-anchor="start" class="sm">MDF spacer, 60 mm square: glued, and 2 screws (4 × 30) up into the board</text><line x1="340.0" y1="280.0" x2="460.0" y2="245.0" stroke="var(--mute)" stroke-width="1"/><text x="466.0" y="249.0" text-anchor="start" class="sm">holder, 2 screws (4 × 16) into the spacer</text><line x1="240.0" y1="283.5" x2="460.0" y2="275.0" stroke="var(--mute)" stroke-width="1"/><text x="466.0" y="279.0" text-anchor="start" class="sm">2 mm gap: the centre flexes up into it</text><line x1="280.0" y1="310.0" x2="460.0" y2="307.5" stroke="var(--mute)" stroke-width="1"/><text x="466.0" y="311.5" text-anchor="start" class="sm">load cell, frame against the holder, bump down</text><line x1="235.0" y1="340.0" x2="460.0" y2="345.0" stroke="var(--mute)" stroke-width="1"/><text x="466.0" y="349.0" text-anchor="start" class="sm">foot, 14 tall: its dimple holds the bump; only the bump touches it</text><line x1="280.0" y1="387.5" x2="460.0" y2="387.5" stroke="var(--mute)" stroke-width="1"/><text x="466.0" y="391.5" text-anchor="start" class="sm">stick-on rubber pad</text></svg><figcaption>A corner, enlarged. The spacers lift the board 41 mm off the floor, which leaves about 22 mm under the spring housing.</figcaption></figure>
+  <h3 style="font:600 18px Inter,sans-serif;margin:28px 0 8px">Wiring the four cells</h3>
+  <figure style="max-width:900px"><svg viewBox="0 0 780 390" role="img" aria-label="Wiring of four three-wire load cells into one bridge. Seen from above, cells 1 front left, 2 front right, 3 back right and 4 back left. Cells 1 and 2 have their white wires joined, 2 and 3 their black wires, 3 and 4 their white wires, and 4 and 1 their black wires. The red centre wires go to the HX711: cell 1 to E+, cell 3 to E minus, cell 2 to A+, cell 4 to A minus."><rect x="110" y="50" width="360" height="290" rx="8" fill="none" stroke="var(--line)" stroke-width="2" stroke-dasharray="6 5"/><text x="290.0" y="40.0" text-anchor="middle" class="sm">platform, seen from above</text><polyline points="176,78 404,78" fill="none" stroke="#e8e8e8" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><polyline points="176,78 404,78" fill="none" stroke="var(--ink)" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/><polyline points="442,116 442,274" fill="none" stroke="#3a3f45" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><polyline points="404,312 176,312" fill="none" stroke="#e8e8e8" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><polyline points="138,274 138,116" fill="none" stroke="#3a3f45" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><rect x="124" y="64" width="52" height="52" rx="4" fill="#c9ced4" stroke="currentColor" stroke-width="1.5"/><circle cx="150" cy="90" r="7" fill="#9aa3ad" stroke="currentColor"/><text x="150.0" y="94.0" text-anchor="middle" style="font-weight:600;fill:#10161c">1</text><rect x="404" y="64" width="52" height="52" rx="4" fill="#c9ced4" stroke="currentColor" stroke-width="1.5"/><circle cx="430" cy="90" r="7" fill="#9aa3ad" stroke="currentColor"/><text x="430.0" y="94.0" text-anchor="middle" style="font-weight:600;fill:#10161c">2</text><rect x="404" y="274" width="52" height="52" rx="4" fill="#c9ced4" stroke="currentColor" stroke-width="1.5"/><circle cx="430" cy="300" r="7" fill="#9aa3ad" stroke="currentColor"/><text x="430.0" y="304.0" text-anchor="middle" style="font-weight:600;fill:#10161c">3</text><rect x="124" y="274" width="52" height="52" rx="4" fill="#c9ced4" stroke="currentColor" stroke-width="1.5"/><circle cx="150" cy="300" r="7" fill="#9aa3ad" stroke="currentColor"/><text x="150.0" y="304.0" text-anchor="middle" style="font-weight:600;fill:#10161c">4</text><polyline points="150,64 176,78" fill="none" stroke="#e8e8e8" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><polyline points="430,64 404,78" fill="none" stroke="#e8e8e8" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><polyline points="456,90 442,116" fill="none" stroke="#3a3f45" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><polyline points="456,300 442,274" fill="none" stroke="#3a3f45" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><polyline points="150,326 176,312" fill="none" stroke="#e8e8e8" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><polyline points="430,326 404,312" fill="none" stroke="#e8e8e8" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><polyline points="124,300 138,274" fill="none" stroke="#3a3f45" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><polyline points="124,90 138,116" fill="none" stroke="#3a3f45" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><rect x="620" y="130" width="120" height="150" rx="8" fill="#7a3f8f" stroke="currentColor" stroke-width="1.5"/><text x="680.0" y="150.0" text-anchor="middle" class="b" style="fill:#fff">HX711</text><circle cx="620" cy="164" r="4.5" fill="#fff"/><text x="632.0" y="168.0" text-anchor="start" class="b" style="fill:#fff">E+</text><circle cx="620" cy="194" r="4.5" fill="#fff"/><text x="632.0" y="198.0" text-anchor="start" class="b" style="fill:#fff">E−</text><circle cx="620" cy="224" r="4.5" fill="#fff"/><text x="632.0" y="228.0" text-anchor="start" class="b" style="fill:#fff">A−</text><circle cx="620" cy="254" r="4.5" fill="#fff"/><text x="632.0" y="258.0" text-anchor="start" class="b" style="fill:#fff">A+</text><polyline points="158,96 212,136" fill="none" stroke="#d24b3e" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><rect x="190" y="123" width="44" height="26" rx="13" fill="var(--bg)" stroke="#d24b3e" stroke-width="2"/><text x="212.0" y="141.0" text-anchor="middle" class="b">E+</text><polyline points="422,96 368,136" fill="none" stroke="#d24b3e" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><rect x="346" y="123" width="44" height="26" rx="13" fill="var(--bg)" stroke="#d24b3e" stroke-width="2"/><text x="368.0" y="141.0" text-anchor="middle" class="b">A+</text><polyline points="422,294 368,254" fill="none" stroke="#d24b3e" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><rect x="346" y="241" width="44" height="26" rx="13" fill="var(--bg)" stroke="#d24b3e" stroke-width="2"/><text x="368.0" y="259.0" text-anchor="middle" class="b">E−</text><polyline points="158,294 212,254" fill="none" stroke="#d24b3e" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><rect x="190" y="241" width="44" height="26" rx="13" fill="var(--bg)" stroke="#d24b3e" stroke-width="2"/><text x="212.0" y="259.0" text-anchor="middle" class="b">A−</text><polyline points="580,164 620,164" fill="none" stroke="#d24b3e" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><polyline points="580,194 620,194" fill="none" stroke="#d24b3e" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><polyline points="580,224 620,224" fill="none" stroke="#d24b3e" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><polyline points="580,254 620,254" fill="none" stroke="#d24b3e" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><text x="290.0" y="375.0" text-anchor="middle" class="sm">white joins white and black joins black, around the square; each red goes to the HX711 pin named on it</text><text x="680.0" y="302.0" text-anchor="middle" class="sm">swap A+ and A− if the</text><text x="680.0" y="318.0" text-anchor="middle" class="sm">weight reads negative</text></svg></figure>
+  <div class="two" style="margin-top:28px">
+    <div>
+      <h3 style="font:600 18px Inter,sans-serif;margin:0 0 8px">Parts</h3>
+      <ul class="tips">
+        <li><b>4 load cells,</b> 50 kg half-bridge, 3 wires each. Together they take 200 kg; a full domestic cylinder is about 30 kg.</li>
+        <li><b>1 HX711 module.</b> It plugs into the two sockets on the <a href="#pcb">PCB</a>, which powers it from 3.3 V. With the perfboard, it sits beside the ESP32, powered from 3.3 V.</li>
+        <li><b>4 holders and 4 feet,</b> printed (<code>cell_holder.stl</code>, <code>cell_foot.stl</code>). Drawn for 34 &times; 34 &times; 7.8 mm cells: check yours before printing.</li>
+        <li><b>4 stick-on rubber bumpers,</b> 20 mm across, under the feet, so the stand doesn't slide.</li>
+        <li><b>4 MDF spacers,</b> 60 &times; 60 mm, cut from the board's 17 mm offcuts, with 8 wood screws, 4 &times; 30 mm, and wood glue.</li>
+        <li><b>Nothing else:</b> it's the stand's own board, and the feet replace its plain ones.</li>
+      </ul>
+      <h3 style="font:600 18px Inter,sans-serif;margin:18px 0 8px">Putting it together</h3>
+      <ol class="steps" style="margin-top:8px">
+        <li><span>Turn the board upside down. Glue a spacer with its centre 35 mm in from each corner, and screw it down with 2 countersunk 4 &times; 30 mm screws on one diagonal, 22 mm from its centre each way: they go 13 mm into the board, and anything longer than 34 mm comes out through its top. Paint or varnish the spacers' edges like the board.</span></li>
+        <li><span>Screw a holder onto each spacer, centred, with its wire slot facing the edge where the box goes and its 2 screws (4 &times; 16 mm) on the other diagonal, so they miss the spacer's screws.</span></li>
+        <li><span>Drop a cell into each holder, centre bump facing you (it will face the floor), all four the same way. Hold each one in with a dot of hot glue on two corners of its frame. Keep glue off the middle: it has to flex.</span></li>
+        <li><span>Stick a rubber bumper under each foot, put a dab of silicone or hot glue in its dimple and press it onto the bump. Check that the foot touches only the bump, not the cell's frame.</span></li>
+        <li><span>Run each cell's wires up the side of its spacer and along the board's underside to the box, stapled or taped down.</span></li>
+        <li><span>Turn the board over. It should stand on the four feet and nothing else: no cable or the box may touch the floor.</span></li>
+      </ol>
+    </div>
+    <div>
+      <h3 style="font:600 18px Inter,sans-serif;margin:0 0 8px">Which wire is which</h3>
+      <p class="note">Each cell has two ends and a centre wire. On most of these cells the centre is <b>red</b> and the ends are white and black, but sellers differ, so check with a multimeter: the two wires with the most resistance between them (about 2 k&Omega;) are the ends, and the third is the centre (about 1 k&Omega; to each end). Whichever colours yours use, join the same-colour ends around the square as drawn.</p>
+      <div class="scroll"><table>
+        <thead><tr><th>From</th><th>To</th></tr></thead>
+        <tbody>
+          <tr><td>Cell 1 centre</td><td>HX711 E+</td></tr>
+          <tr><td>Cell 3 centre</td><td>HX711 E&minus;</td></tr>
+          <tr><td>Cell 2 centre</td><td>HX711 A+</td></tr>
+          <tr><td>Cell 4 centre</td><td>HX711 A&minus;</td></tr>
+          <tr><td>HX711 VCC, GND</td><td>3.3 V, GND (on the PCB, wired on the board)</td></tr>
+          <tr><td>HX711 DT</td><td>ESP32 GPIO 16 (on the PCB, the ESP-01&rsquo;s RX, wired on the board)</td></tr>
+          <tr><td>HX711 SCK</td><td>ESP32 GPIO 17 (on the PCB, the ESP-01&rsquo;s TX)</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">Number the corners as seen from above, with the board the right way up. Cells 1 and 3 (E+ and E&minus;) sit at opposite corners, and so do cells 2 and 4. Solder the joins and cover them with heat-shrink. The HX711's B&plusmn; pins stay empty. With the PCB, the four joined wires go into its screw terminal J3 instead, whose pins are printed E+, E&minus;, A&minus;, A+: match the labels, not this table's order.</p>
+    </div>
+  </div>
+  <div class="two" style="margin-top:28px">
+    <div>
+      <h3 style="font:600 18px Inter,sans-serif;margin:0 0 8px">Reading it</h3>
+      <p>With the ESP-01 or the PCB, calibrate on its web page instead (see the <a href="#esp01">ESP-01 version</a>). With the ESP32, calibrate once: with the platform empty, send <code>z</code> in the Serial Monitor. Then put on something whose weight you know, set <code>KNOWN_KG</code> to it, and send <code>k</code>. Both are saved, so a power cut doesn't undo them.</p>
+<pre style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;font-size:13px;overflow-x:auto"><code>#include &lt;Preferences.h&gt;
+#include "HX711.h"   // "HX711 Arduino Library" by Bogdan Necula
+
+HX711 scale;
+Preferences prefs;
+const float GAS_KG = 14.2;    // gas in a full domestic cylinder
+const float KNOWN_KG = 5.0;   // your calibration weight
+float fullKg;                 // what this cylinder weighed when it went on
+
+void setup() {
+  Serial.begin(115200);
+  scale.begin(16, 17);        // DT, SCK
+  prefs.begin("lpg");
+  scale.set_offset(prefs.getLong("zero", 0));
+  scale.set_scale(prefs.getFloat("perKg", 1));
+  fullKg = prefs.getFloat("full", 0);
+}
+
+void loop() {
+  if (Serial.available()) {
+    char c = Serial.read();
+    if (c == 'z') {                    // platform empty
+      scale.tare(20);
+      prefs.putLong("zero", scale.get_offset());
+    }
+    if (c == 'k') {                    // known weight on it
+      scale.set_scale(scale.get_value(20) / KNOWN_KG);
+      prefs.putFloat("perKg", scale.get_scale());
+    }
+  }
+  float kg = scale.get_units(10);
+  if (kg &lt; 5) fullKg = 0;            // nothing on the platform
+  else if (kg &gt; fullKg + 5) {         // a new cylinder went on
+    fullKg = kg;
+    prefs.putFloat("full", fullKg);
+  }
+  float left = GAS_KG - (fullKg - kg);
+  Serial.printf("%.2f kg, %.2f kg of gas left\n", kg, left);
+  delay(2000);
+}</code></pre>
+    </div>
+    <div>
+      <h3 style="font:600 18px Inter,sans-serif;margin:0 0 8px">Good to know</h3>
+      <ul class="tips">
+        <li><b>No numbers to type in per cylinder.</b> The sketch takes the weight when a cylinder goes on as full, and counts down from there.</li>
+        <li><b>It also catches a short fill.</b> A new cylinder should weigh its tare weight (stamped on it as TW) plus 14.2 kg. If it's well short, you'll see that the day it arrives.</li>
+        <li><b>Keep it free.</b> The cylinder must not lean on a wall or cabinet, and the regulator hose and the box's power cord should hang loose: anything that holds up or pulls on the stand changes the reading.</li>
+        <li><b>Expect about &plusmn;100 g</b> from four bathroom-scale cells once they have settled, under 1% of a full cylinder's gas. Readings drift a little with temperature, so let it sit a minute after a cylinder goes on.</li>
+        <li><b>Set cylinders down gently.</b> Each cell takes 50 kg, and a 30 kg cylinder dropped onto one edge can briefly put most of its weight on one or two of them. The gap over each cell's middle is only 2 mm, so a cell that's pushed too far bottoms out before it bends for good.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+</section>
+
+<script>
+{
+  const pins = [
+    ["VCC", "3V3", "5V", "Red"],
+    ["GND", "GND", "GND", "Black"],
+    ["SDA", "GPIO 21", "A4", "Green"],
+    ["SCL", "GPIO 22", "A5", "Yellow"],
+  ];
+  document.getElementById("pins").innerHTML = pins.map(([s, e, a, c]) => `<tr><td>${s}</td><td>${c}</td><td>${e}</td><td>${a}</td></tr>`).join("");
+  const colours = ["currentColor", "currentColor", "currentColor", "currentColor"];
+  document.getElementById("w").innerHTML = pins.map(([s, e], i) => {
+    const y = 84 + i * 36;
+    return `<circle cx="150" cy="${y}" r="5" fill="${colours[i]}"/><circle cx="370" cy="${y}" r="5" fill="${colours[i]}"/>
+      <line x1="150" y1="${y}" x2="370" y2="${y}" stroke="${colours[i]}" stroke-width="3"/>
+      <text x="138" y="${y + 4}" text-anchor="end" class="b" style="fill:var(--bg)">${s}</text>
+      <text x="382" y="${y + 4}" class="b">${e}</text>`;
+  }).join("");
+}
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+{
+  // Sizes from lpg-stand.scad with A = 269.1, B = 17 (measured): the sleeve goes through the board. World: mm, z up,
+  // z = 0 at the board's top.
+  // It takes cylinders with B from 5 to 27 mm: the face stands at 29 with no cylinder, so yours pushes it 12 mm down.
+  const A = 269.1, B = 17, reach = 29 - B, cupLow = -4, cupH = 31, pocketFloor = 31 - 10.1;
+  const springZ = -32, springLen = cupLow + (cupH - 10.1 - 2.5) - springZ;   // it stands in the housing under the board
+  const BOARD = 406.4, BT = 17;            // 16 in square, 17 mm MDF
+  const SP = 17;                           // an MDF spacer, 60 mm square, between each load-cell holder and the board
+  const FLOOR = -BT - SP - 24.3;           // the spacers and load-cell feet hold the board's underside 41.3 mm up
+  const box = document.getElementById("view"), msg = document.getElementById("vmsg");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.localClippingEnabled = true;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  box.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(renderer), 0.04).texture;
+  const camera = new THREE.PerspectiveCamera(35, 1, 1, 6000);
+  camera.up.set(0, 0, 1);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  const home = () => { camera.position.set(300, -430, 260); controls.target.set(40, 0, 30); controls.update(); };
+  home();
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x404050, 0.5));
+  const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+  sun.position.set(260, -320, 700);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -480, right: 480, top: 480, bottom: -480, near: 10, far: 2000 });
+  sun.shadow.bias = -0.0004;
+  scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(-300, 300, 200); scene.add(fill);
+
+  const clip = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);  // "cut open" removes the half nearest the viewer
+  const mats = [];                                               // materials that "cut open" clips
+  const std = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.05, side: THREE.DoubleSide, ...extra });
+  const mat = (color, extra = {}) => { const m = std(color, extra); mats.push(m); return m; };
+  const root = new THREE.Group(); scene.add(root);
+
+  // ---------- textures drawn on canvases ----------
+  const tex = (w, h, draw, srgb = true) => {
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    draw(c.getContext("2d"), w, h);
+    const t = new THREE.CanvasTexture(c);
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    return t;
+  };
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  // MDF, sealed with clear varnish: an even brown with fine fibre speckle, no grain; the cut edges a little darker
+  const mdfTop = tex(1024, 1024, (g, w, h) => {
+    g.fillStyle = "#b88a5c"; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 26000; i++) {
+      const d = rnd() < 0.5; g.fillStyle = d ? `rgba(110,72,38,${0.08 + rnd() * 0.14})` : `rgba(230,195,150,${0.06 + rnd() * 0.12})`;
+      g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 2.2, 1 + rnd() * 1.2);
+    }
+    for (let i = 0; i < 40; i++) {   // faint blotches, as varnish soaks in unevenly
+      const x = rnd() * w, y = rnd() * h, r = g.createRadialGradient(x, y, 1, x, y, 40 + rnd() * 80);
+      r.addColorStop(0, "rgba(120,80,45,.07)"); r.addColorStop(1, "rgba(120,80,45,0)"); g.fillStyle = r; g.fillRect(x - 120, y - 120, 240, 240);
+    }
+  });
+  mdfTop.wrapS = mdfTop.wrapT = THREE.RepeatWrapping; mdfTop.repeat.set(1 / BOARD, 1 / BOARD); mdfTop.offset.set(0.5, 0.5);
+  const mdfSide = tex(256, 64, (g, w, h) => {
+    g.fillStyle = "#9c7046"; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? "70,45,22" : "205,165,120"},${0.1 + rnd() * 0.15})`; g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 2, 1); }
+    g.fillStyle = "rgba(80,52,28,.35)"; g.fillRect(0, 0, w, 6); g.fillRect(0, h - 6, w, 6);   // denser skins at the faces
+  });
+  mdfSide.wrapS = mdfSide.wrapT = THREE.RepeatWrapping; mdfSide.repeat.set(1 / 120, 1 / BT);
+  const tile = tex(512, 512, (g, w, h) => {
+    g.fillStyle = "#d6d2ca"; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 3000; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? 255 : 90},${rnd() < 0.5 ? 250 : 90},${rnd() < 0.5 ? 240 : 85},.05)`; g.fillRect(rnd() * w, rnd() * h, 2, 2); }
+    g.strokeStyle = "#a9a49b"; g.lineWidth = 6; g.strokeRect(0, 0, w, h);
+  });
+  tile.wrapS = tile.wrapT = THREE.RepeatWrapping; tile.repeat.set(1800 / 600, 1800 / 600);
+  // perfboard: 2.54 mm grid of tinned pads, 10 px per mm (x across, y along)
+  const perf = (wmm, hmm, base) => tex(wmm * 10, hmm * 10, (g, w, h) => {
+    g.fillStyle = base; g.fillRect(0, 0, w, h);
+    for (let x = (w % 25.4) / 2 + 12.7; x < w; x += 25.4)
+      for (let y = (h % 25.4) / 2 + 12.7; y < h; y += 25.4) {
+        g.fillStyle = "#c9b57a"; g.beginPath(); g.arc(x, y, 8, 0, 7); g.fill();
+        g.fillStyle = "#1a1a1a"; g.beginPath(); g.arc(x, y, 4.5, 0, 7); g.fill();
+      }
+  });
+  const label = (w, h, bg, lines) => tex(w, h, (g) => {
+    g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    for (const [txt, x, y, size, col, rot = 0, weight = 600] of lines) {
+      g.save(); g.translate(x, y); g.rotate(rot); g.fillStyle = col; g.font = `${weight} ${size}px Inter, Arial, sans-serif`;
+      g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(txt, 0, 0); g.restore();
+    }
+  });
+
+  // ---------- helpers ----------
+  const add = (parent, geo, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); parent.add(o); return o; };
+  const cube = (parent, w, d, h, m, x, y, z) => add(parent, new THREE.BoxGeometry(w, d, h), m, x, y, z);  // centre
+  const cylZ = (r, h, seg = 32) => new THREE.CylinderGeometry(r, r, h, seg).rotateX(Math.PI / 2);
+  const lathe = (pts, seg = 96) => new THREE.LatheGeometry(pts.map(([r, z]) => new THREE.Vector2(r, z)), seg).rotateX(Math.PI / 2);
+  // a face-textured box: material array order +x, -x, +y, -y, +z, -z
+  const tbox = (parent, w, d, h, side, topMat, x, y, z) => add(parent, new THREE.BoxGeometry(w, d, h), [side, side, side, side, topMat, side], x, y, z);
+  const wires = new THREE.Group(); root.add(wires);
+  const wire = (pts, color, r = 0.5, parent = wires) => {
+    const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(([x, y, z]) => new THREE.Vector3(x, y, z)), false, "centripetal", 0.5), Math.max(24, pts.length * 14), r, 8, false),
+      std(color, { roughness: 0.45 }));
+    parent.add(m); return m;
+  };
+  const COL = { red: 0xc62828, black: 0x1f1f1f, yellow: 0xf2c200, green: 0x2e9b45, white: 0xeeeeee, brown: 0x7a4a24, blue: 0x2a5bd7 };
+
+  // ---------- floor and board ----------
+  const floor = add(scene, new THREE.PlaneGeometry(1800, 1800), new THREE.MeshStandardMaterial({ map: tile, roughness: 0.35, metalness: 0 }), 40, 0, FLOOR);
+  floor.receiveShadow = true;
+  const sq = new THREE.Shape(); const h = BOARD / 2;
+  sq.moveTo(-h, -h); sq.lineTo(h, -h); sq.lineTo(h, h); sq.lineTo(-h, h); sq.lineTo(-h, -h);
+  const hole = new THREE.Path(); hole.absarc(0, 0, 27, 0, Math.PI * 2, true); sq.holes.push(hole);   // Ø54, for the sleeve
+  const mdfMats = [mat(0xffffff, { map: mdfTop, roughness: 0.6 }), mat(0xffffff, { map: mdfSide, roughness: 0.85 })];
+  const board = add(root, new THREE.ExtrudeGeometry(sq, { depth: BT, bevelEnabled: false, curveSegments: 32 }), mdfMats, 0, 0, -BT);
+
+  // grease ring in the cup's well, around the face
+  const ring = new THREE.Shape(); ring.absarc(0, 0, 17.2, 0, Math.PI * 2, false);
+  const inner = new THREE.Path(); inner.absarc(0, 0, 8.75, 0, Math.PI * 2, true); ring.holes.push(inner);
+  const grease = new THREE.Mesh(new THREE.ExtrudeGeometry(ring, { depth: 2.2, bevelEnabled: false, curveSegments: 48 }),
+    mat(0xf4dfa0, { roughness: 0.12, transparent: true, opacity: 0.85 }));
+
+  // ---------- the DYP L06 sensor (datasheet sizes: puck 33.8 x 7.9, face 17.5 standing 4.2 proud) ----------
+  const sensor = new THREE.Group();
+  add(sensor, lathe([[0.01, 0], [16.3, 0], [16.9, 0.6], [16.9, 7.3], [16.4, 7.9], [9.2, 7.9], [9.0, 8.1], [0.01, 8.1]]), mat(0x1c1d20, { roughness: 0.5 }));
+  add(sensor, lathe([[0.01, 7.9], [8.75, 7.9], [8.75, 11.8], [8.45, 12.1], [0.01, 12.1]]), mat(0x3a3d42, { roughness: 0.25, metalness: 0.35 }));
+  add(sensor, new THREE.CylinderGeometry(1.9, 2.2, 3.6, 20).rotateZ(Math.PI / 2), mat(0x151515, { roughness: 0.7 }), 18.4, 0, 1.9);
+  const sLabel = label(512, 512, "#f4f4f2", [["DYP", 256, 170, 90, "#c8102e", 0, 800], ["L062MCW", 256, 270, 64, "#111"], ["Liquid level sensor", 256, 350, 34, "#333", 0, 500], ["3.3-5V  I2C", 256, 400, 34, "#333", 0, 500]]);
+  add(sensor, new THREE.CircleGeometry(13, 48).rotateX(Math.PI), mat(0xffffff, { map: sLabel, roughness: 0.6 }), 0, 0, -0.03);
+
+  // ---------- the cylinder: domestic 14.2 kg size, red steel ----------
+  const R = A / 2, Rb = A / 2 + 15;
+  const H1 = B + 34, H2 = H1 + 430, HT = 95;          // body: bottom dome to H1, straight to H2, top dome HT tall
+  const cylMats = [];
+  const paint = (color, extra = {}) => { const m = mat(color, { roughness: 0.32, metalness: 0.25, ...extra }); cylMats.push(m); return m; };
+  const cyl = new THREE.Group(); root.add(cyl);
+  const red = paint(0xc0141c);
+  const bodyPts = [];
+  for (let i = 0; i <= 24; i++) { const r = Rb * i / 24; bodyPts.push([Math.max(r, 0.01), B + 34 * (r / Rb) ** 2]); }
+  bodyPts.push([Rb, H2]);
+  for (let i = 1; i <= 20; i++) { const t = (i / 20) * Math.acos(34 / Rb); bodyPts.push([Rb * Math.cos(t), H2 + HT * Math.sin(t)]); }
+  const top = H2 + HT * Math.sin(Math.acos(34 / Rb));
+  bodyPts.push([34, top + 6], [0.01, top + 6]);
+  add(cyl, lathe(bodyPts, 128), red);
+  add(cyl, new THREE.TorusGeometry(Rb + 0.2, 1.4, 8, 128), red, 0, 0, (H1 + H2) / 2);                  // weld seam
+  add(cyl, lathe([[R - 3, 0], [R, 0], [R, B + 28], [R - 3, B + 28], [R - 3, 0]], 128), red);                     // foot ring
+  add(cyl, new THREE.TorusGeometry(R - 1.5, 1.8, 8, 128), red, 0, 0, 1.2);                             // its rolled edge
+  for (let i = 0; i < 3; i++)                                                                         // ventilation holes
+    add(cyl, new THREE.CylinderGeometry(R + 0.3, R + 0.3, 18, 12, 1, true, i * 2.094 + 0.6, 0.22).rotateX(Math.PI / 2), paint(0x150808, { roughness: 0.9 }), 0, 0, 30);
+  // valve guard (shroud): a ring with three hand holes, and the brass valve with its cap
+  const sz0 = top - 40, sh = 150, sr = 112;
+  add(cyl, new THREE.CylinderGeometry(sr, sr, 70, 96, 1, true).rotateX(Math.PI / 2), red, 0, 0, sz0 + 35);
+  for (let i = 0; i < 3; i++)
+    add(cyl, new THREE.CylinderGeometry(sr, sr, sh - 70, 32, 1, true, i * 2.094 + 0.55, 1.55).rotateX(Math.PI / 2), red, 0, 0, sz0 + 70 + (sh - 70) / 2);
+  add(cyl, new THREE.TorusGeometry(sr, 3, 10, 128), red, 0, 0, sz0 + sh);
+  for (let i = 0; i < 3; i++) {                                                                        // stays to the dome
+    const a = i * 2.094 + 1.3;
+    add(cyl, new THREE.BoxGeometry(70, 6, 30), red, Math.cos(a) * (sr - 30), Math.sin(a) * (sr - 30), sz0 + 8).rotation.z = a;
+  }
+  const brass = mat(0xc9a13b, { metalness: 0.9, roughness: 0.3 });
+  add(cyl, cylZ(14, 42, 24), brass, 0, 0, top + 6 + 21);
+  add(cyl, new THREE.CylinderGeometry(9, 9, 22, 6).rotateZ(Math.PI / 2), brass, 16, 0, top + 30);
+  add(cyl, cylZ(17, 24, 32), paint(0xf2b705, { roughness: 0.5, metalness: 0 }), 0, 0, top + 6 + 42 + 12);
+  cyl.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+
+  // ---------- inside the electronics box: the PCB (pcb/ folder) in lpg-stand.scad's box for it ----------
+  // A KiCad point (x, y) on the board, h above its underside, is at world (PX + y, x - PY, PZ + h).
+  const PX = BOARD / 2 + 4.4, PY = 54.5, PZ = 9;
+  const pcbEdge = std(0x2b6e3f, { roughness: 0.6 });
+  const plastic = std(0x111111, { roughness: 0.6 });
+  // the board and its parts, as KiCad exports them (glTF: metres, y up)
+  const pcbParts = new THREE.Group(); root.add(pcbParts);
+  pcbParts.matrixAutoUpdate = false;
+  pcbParts.matrix.set(0, 0, 1000, PX, 1000, 0, 0, -PY, 0, 1000, 0, PZ, 0, 0, 0, 1);
+  new GLTFLoader().load("pcb.glb", (g) => {
+    g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    pcbParts.add(g.scene);
+  });
+  // its top face: KiCad's own top view of the board (solder mask, silkscreen, pads), on the board's outline
+  const outline = new THREE.Shape([[0, 0], [58, 0], [58, 8], [68, 8], [68, 0], [120, 0], [120, 50], [0, 50]].map(([x, y]) => new THREE.Vector2(x, y)));
+  for (const [x, y] of [[3.5, 3.5], [116.5, 3.5], [3.5, 46.5], [116.5, 46.5]]) { const p = new THREE.Path(); p.absarc(x, y, 1.6, 0, Math.PI * 2, true); outline.holes.push(p); }
+  const topGeo = new THREE.ShapeGeometry(outline, 24);
+  { const uv = topGeo.attributes.uv, pos = topGeo.attributes.position;
+    for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / 120, 1 - pos.getY(i) / 50); }
+  const topTex = new THREE.TextureLoader().load("pcb-top.jpg");
+  topTex.colorSpace = THREE.SRGBColorSpace; topTex.anisotropy = 8;
+  const pcbTop = new THREE.Mesh(topGeo, std(0xffffff, { map: topTex, roughness: 0.5 }));
+  pcbTop.matrixAutoUpdate = false; pcbTop.receiveShadow = true;
+  pcbTop.matrix.set(0, 1, 0, PX, 1, 0, 0, -PY, 0, 0, 1, PZ + 1.62, 0, 0, 0, 1);
+  root.add(pcbTop);
+  const pcbZ = PZ + 1.6;                                  // the board's top face
+  // ESP-01 on a 2 x 4 female header (U2), antenna end towards the HX711
+  const espTex = tex(143, 248, (g, w, hh) => {
+    g.fillStyle = "#14233f"; g.fillRect(0, 0, w, hh);
+    g.strokeStyle = "#b8963e"; g.lineWidth = 5; g.beginPath(); g.moveTo(14, 58);
+    for (let i = 0; i < 5; i++) { g.lineTo(14 + i * 24, 14); g.lineTo(26 + i * 24, 14); g.lineTo(26 + i * 24, 50); g.lineTo(38 + i * 24, 50); }
+    g.stroke();
+    for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) {
+      g.fillStyle = "#c9a646"; g.beginPath(); g.arc(34.5 + i * 25.4, 233 - r * 25.4, 8, 0, 7); g.fill();
+      g.fillStyle = "#111"; g.beginPath(); g.arc(34.5 + i * 25.4, 233 - r * 25.4, 3.5, 0, 7); g.fill();
+    }
+    g.fillStyle = "#e8e8e8"; g.font = "700 15px Arial"; g.textAlign = "center"; g.fillText("ESP-01", 71, 186);
+  });
+  cube(root, 10.16, 5.08, 8.5, plastic, PX + 18.81, 93.73 - PY, pcbZ + 4.25);            // female header
+  cube(root, 10.16, 5.08, 2.5, plastic, PX + 18.81, 93.73 - PY, pcbZ + 8.5 + 1.25);      // the module's pin spacer
+  const espZ = pcbZ + 8.5 + 2.5;
+  tbox(root, 14.3, 24.8, 1, std(0x14233f), std(0xffffff, { map: espTex, roughness: 0.5 }), PX + 18.7, 103.35 - PY, espZ + 0.5);
+  cube(root, 5, 5, 0.9, std(0x1a1a1a, { roughness: 0.4 }), PX + 18.7, 101.5 - PY, espZ + 1.45);        // ESP8266
+  cube(root, 4, 5, 1.2, std(0x1a1a1a, { roughness: 0.4 }), PX + 18.7, 96.6 - PY, espZ + 1.6);           // flash
+  // HX711 module on its two pin sockets (U3A, U3B); its E+ to B+ row is on U3A, towards the board's middle
+  const hxTop = tex(200, 340, (g, w, hh) => {
+    g.fillStyle = "#2a7a3b"; g.fillRect(0, 0, w, hh);
+    const inL = ["E+", "E-", "A-", "A+", "B-", "B+"], outL = ["GND", "DT", "SCK", "VCC"];
+    g.fillStyle = "#f2f2f2"; g.font = "600 13px Arial"; g.textAlign = "center";
+    inL.forEach((t, i) => { const x = 36.5 + i * 25.4; g.fillStyle = "#c9a646"; g.beginPath(); g.arc(x, 15, 8, 0, 7); g.fill(); g.fillStyle = "#f2f2f2"; g.fillText(t, x, 42); });
+    outL.forEach((t, i) => { const x = 61.9 + i * 25.4; g.fillStyle = "#c9a646"; g.beginPath(); g.arc(x, 325, 8, 0, 7); g.fill(); g.fillStyle = "#f2f2f2"; g.fillText(t, x, 300); });
+    g.font = "700 20px Arial"; g.fillText("HX711", 100, 250);
+  });
+  const hxZ = pcbZ + 8.5 + 2.5;
+  cube(root, 15.24, 2.5, 2.5, plastic, PX + 37.35, 80 - PY, pcbZ + 8.5 + 1.25);
+  cube(root, 10.16, 2.5, 2.5, plastic, PX + 34.81, 110.48 - PY, pcbZ + 8.5 + 1.25);
+  tbox(root, 20, 34, 1.6, std(0x2a7a3b), std(0xffffff, { map: hxTop, roughness: 0.5 }), PX + 37.35, 95.24 - PY, hxZ + 0.8).rotation.z = Math.PI;
+  const chipTop = label(100, 250, "#151515", [["HX711", 50, 125, 26, "#bbb", -Math.PI / 2]]);
+  tbox(root, 4, 10, 1.5, std(0x151515), std(0xffffff, { map: chipTop, roughness: 0.6 }), PX + 37.35, 94.24 - PY, hxZ + 1.6 + 0.75).rotation.z = Math.PI;
+  // the sensor's JST XH plug in J1
+  cube(root, 12.2, 4.6, 3.5, std(0xf1efe6, { roughness: 0.5 }), PX + 15.75, 64 - PY, PZ + 8.6 + 1.75);
+  // cable gland (PG7) in the far end wall, where J2's openings face, and the mains cord
+  const glandMat = std(0x26282b, { roughness: 0.6 });
+  const GX = BOARD / 2 + 29.4;
+  add(root, new THREE.CylinderGeometry(8.2, 8.2, 3, 6), glandMat, GX, -71.2, 17);
+  add(root, new THREE.CylinderGeometry(7.4, 7.4, 4, 6), glandMat, GX, -76.9, 17);
+  add(root, new THREE.CylinderGeometry(6.4, 5.6, 6.5, 32), glandMat, GX, -82.1, 17);
+  wire([[GX, -68, 17], [GX, -78, 17], [GX, -90, 16.5], [GX, -110, 10], [GX, -130, -14], [GX, -146, FLOOR + 4], [GX, -170, FLOOR + 3.1], [GX + 5.6, -340, FLOOR + 3.1]], 0xf4f4f0, 3);
+  // its two cores into J2: neutral (blue) in pin 1 at KiCad y 22.46, live (brown) in pin 2 at 27.54; the openings face the board's end
+  wire([[GX, -68.5, 17.6], [GX + 1, -61, 17.2], [PX + 27.54, -55, 15.6], [PX + 27.54, -51.8, 15.6]], COL.brown, 0.65);
+  wire([[GX, -68.5, 16.4], [GX - 1, -61, 16.6], [PX + 22.46, -55, 15.6], [PX + 22.46, -51.8, 15.6]], COL.blue, 0.65);
+
+  // ---------- load cells: 34 x 34 aluminium, a tongue cut free by a U-shaped slot, a strain gauge under silicone ----------
+  const cellShape = new THREE.Shape();
+  { const r = 2, s = 17; cellShape.moveTo(-s + r, -s); cellShape.lineTo(s - r, -s); cellShape.quadraticCurveTo(s, -s, s, -s + r); cellShape.lineTo(s, s - r);
+    cellShape.quadraticCurveTo(s, s, s - r, s); cellShape.lineTo(-s + r, s); cellShape.quadraticCurveTo(-s, s, -s, s - r); cellShape.lineTo(-s, -s + r);
+    cellShape.quadraticCurveTo(-s, -s, -s + r, -s); }
+  const slot = new THREE.Path(); slot.moveTo(12, -6.6); slot.lineTo(-7.6, -6.6); slot.lineTo(-7.6, 6.6); slot.lineTo(12, 6.6);
+  slot.lineTo(12, 5); slot.lineTo(-6, 5); slot.lineTo(-6, -5); slot.lineTo(12, -5); slot.lineTo(12, -6.6); cellShape.holes.push(slot);
+  for (const [x, y] of [[-13, -13], [-13, 13]]) { const p = new THREE.Path(); p.absarc(x, y, 1.7, 0, Math.PI * 2, true); cellShape.holes.push(p); }
+  const cellGeo = new THREE.ExtrudeGeometry(cellShape, { depth: 6.2, bevelEnabled: true, bevelThickness: 0.2, bevelSize: 0.2, bevelSegments: 1, curveSegments: 12 }).translate(0, 0, -6.4);
+  const alu = std(0xc3c8ce, { metalness: 0.85, roughness: 0.32 });
+  const LC = BOARD / 2 - 35;
+  const spSq = new THREE.Shape(); spSq.moveTo(-30, -30); spSq.lineTo(30, -30); spSq.lineTo(30, 30); spSq.lineTo(-30, 30); spSq.lineTo(-30, -30);
+  const spacerGeo = new THREE.ExtrudeGeometry(spSq, { depth: SP, bevelEnabled: false });
+  const cellPos = [[-LC, -LC], [LC, -LC], [LC, LC], [-LC, LC]];   // 1 front left, then round
+  const cellWires = [];
+  for (const [cx, cy] of cellPos) {
+    add(root, spacerGeo, mdfMats, cx, cy, -BT - SP);
+    const c = new THREE.Group(); c.position.set(cx, cy, -BT - SP - 4); root.add(c);
+    add(c, cellGeo, alu);
+    add(c, cylZ(4, 1.4, 24), alu, 0, 0, -7.1);                               // centre bump, faces the floor
+    cube(c, 4.5, 6, 0.1, std(0xc99a2e, { metalness: 0.4, roughness: 0.4 }), 9, 0, -6.65);
+    add(c, new THREE.SphereGeometry(3.4, 20, 12).scale(1.1, 1.25, 0.35), std(0xf4f4f0, { roughness: 0.9 }), 9.5, 0, -6.6);
+    c.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    cellWires.push([cx, cy]);
+  }
+  // a small joining board under the board, near the box: the twelve cell wires join here, four go on to the HX711
+  tbox(root, 24, 20, 1.6, pcbEdge, std(0xffffff, { map: perf(24, 20, "#2b6e3f") }), 150, -32, -BT - 0.8);
+  const cellCols = [COL.red, COL.white, COL.black];
+  cellPos.forEach(([cx, cy], n) => {
+    const s = Math.sign(cy), px = 140 + n * 5.5;
+    cellCols.forEach((col, j) => {
+      const o = (j - 1) * 1.1, ex = cx + 20.5;
+      const pts = cx > 0
+        // out of the holder's slot, up the spacer's side, then along the board's underside
+        ? [[ex - 8, cy + o, -25.2 - SP], [ex + 1, cy + o, -24.5 - SP], [cx + 31.5, cy + o, -23 - SP], [cx + 32, cy + o, -BT - 4],
+           [cx + 32, cy + o - s * 4, -19.4], [cx + 32, cy + o - s * 36, -19.4], [ex + 7 + o, s * 128, -19.4], [166 + o, s * 96, -19.4], [px + j * 1.4, s > 0 ? -24 : -40, -19]]
+        : [[ex - 8, cy + o, -25.2 - SP], [ex + 1, cy + o, -24.5 - SP], [cx + 31.5, cy + o, -23 - SP], [cx + 32, cy + o, -BT - 4],
+           [cx + 34, cy + o - s * 3, -19.4], [px - 30, s * (40 + n * 3) + o, -19.4], [px + j * 1.4, s > 0 ? -24 : -40, -19]];
+      wire(pts, col, 0.45);
+    });
+  });
+  // four wires from the joining board to J3's E+, E-, A-, A+ (on to the HX711 through the PCB): along the bracket's
+  // groove, up the plate's hole and the board's notch, into J3's openings, which face the notch
+  const X = PX + 2.8, Xc = PX + 0.8, Yh = 63 - PY;     // where the sensor's and the cells' wires come up, through the hole and the notch
+  [COL.red, COL.black, COL.white, COL.green].forEach((col, k) => {
+    const y = Yh - 2 + k * 1.1, ex = PX + 4 + k * 3.5;
+    wire([[156 + k * 1.5, -26, -19.2], [166, -8 + k, -19], [176, y, -18.6], [Xc - 4, y, -18.6], [Xc, y, -17], [Xc, y, 11.5],
+          [Xc + 1, 13.5, 13.8], [ex, 13.5, 14.6], [ex, 15.6, 14.6]], col, 0.45);
+  });
+
+  // ---------- the sensor's four wires (red VCC, black GND, yellow SCL, green SDA): cup, spring, board, box ----------
+  const sensorWires = [COL.red, COL.black, COL.yellow, COL.green].map((col) => {
+    const m = new THREE.Mesh(new THREE.BufferGeometry(), std(col, { roughness: 0.45 })); wires.add(m); return m;
+  });
+  function routeCable(cupZ, sensorZ) {
+    const f = pocketFloor;
+    const base = [[16, sensorZ + 1.9], [18.6, sensorZ + 1.9], [19.6, cupZ + f + 0.2], [18.8, cupZ + f - 1.3], [10, cupZ + f - 1.3],
+                  [3, cupZ + f - 1.3], [0, cupZ + f - 4], [0, cupZ + 2], [0, springZ], [0, springZ - 1.5], [4, springZ - 1.6],
+                  [33, springZ - 1.6], [40, springZ - 4], [46, -BT - 6], [52, -BT - 2.5], [60, -BT - 2],
+                  [165, -BT - 2], [176, -BT - 1.6], [X - 4, -BT - 1.6], [X, -BT], [X, 3], [X, 12]];
+    sensorWires.forEach((m, i) => {
+      const off = (i - 1.5) * 1.0;
+      const pts = base.map(([x, z]) => new THREE.Vector3(x, off + (x <= 60 ? 0 : x >= 170 ? Yh : ((x - 60) / 110) * Yh), z));
+      // up out of the notch and down into the plug on J1 (pins 1 to 4 along KiCad y 12 to 19.5)
+      const px = PX + 12 + i * 2.5;
+      pts.push(new THREE.Vector3(X + 1, Yh + off, 19), new THREE.Vector3(px, 64 - PY, 25), new THREE.Vector3(px, 64 - PY, PZ + 8.6 + 3.5));
+      m.geometry.dispose();
+      m.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, "centripetal"), 300, 0.48, 8, false);
+    });
+  }
+
+  // ---------- printed parts from model.json (each part's triangles from the STL files, base64 float32 x,y,z) ----------
+  const geo = (b64) => {
+    const bin = atob(b64), u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(u8.buffer), 3));
+    g.computeVertexNormals();
+    return g;
+  };
+  const petg = (color) => mat(color, { roughness: 0.45, metalness: 0 });
+  const parts = {};
+  fetch("model.json").then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then((m) => {
+      parts.sleeve = add(root, geo(m.sleeve), petg(0x3b74c4));
+      parts.cup = new THREE.Group(); root.add(parts.cup);
+      add(parts.cup, geo(m.cup), petg(0xe8742c));
+      grease.position.z = cupH - 2.2; parts.cup.add(grease);
+      parts.sensor = sensor; root.add(sensor);
+      parts.spring = add(root, geo(m.spring), mat(0xc4cad2, { metalness: 0.9, roughness: 0.25 }), 0, 0, springZ);
+      add(root, geo(m.base), petg(0x3b74c4));
+      const gb = geo(m.guide_block);
+      parts.guides = [0, 90, 180, 270].map((a) => { const g = add(root, gb, petg(0x2e8b57)); g.rotation.z = a * Math.PI / 180; return g; });
+      parts.box = add(root, geo(m.box), petg(0x8a9199));
+      parts.lid = add(root, geo(m.lid), petg(0x9aa1a9));
+      add(root, geo(m.bracket), petg(0x8a9199));
+      add(root, geo(m.feet_holder), petg(0x3b74c4));
+      add(root, geo(m.feet_foot), petg(0x2b2f33));
+      root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      msg.remove();
+      update(true);
+    }).catch(() => { msg.textContent = "The 3D model couldn't load. Reload the page to try again."; });
+
+  // state: t = how far the cylinder is lowered (0 lifted, 1 set down), e = pulled apart (0 to 1)
+  const ui = { cyl: document.getElementById("vcyl"), cut: document.getElementById("vcut"), exp: document.getElementById("vexp"),
+               show: document.getElementById("vshow"), see: document.getElementById("vsee"), cab: document.getElementById("vcab"),
+               state: document.getElementById("vstate") };
+  let e = 0, eGoal = 0;
+  function update(now) {
+    if (!parts.cup) return;
+    const t = ui.cyl.value / 100;
+    const lift = (1 - t) * 90;                                  // cylinder height above its seated position
+    const push = Math.min(reach, Math.max(0, reach - lift));    // how far its bottom pushes the sensor down
+    const cupZ = cupLow - push;
+    ui.state.textContent = t === 0 ? "lifted off" : push >= reach ? "set down" : push > 0 ? "touching" : "lowering";
+    cyl.position.z = lift; cyl.visible = ui.show.checked;
+    const see = ui.see.checked;
+    for (const m of cylMats) { m.transparent = see; m.opacity = see ? 0.16 : 1; m.depthWrite = !see; m.needsUpdate = true; }
+    cyl.traverse((o) => { if (o.isMesh) o.castShadow = !see; });
+    eGoal = ui.exp.checked ? 1 : 0; if (now || reduce) e = eGoal;
+    parts.cup.position.z = cupZ + e * 55;
+    sensor.position.z = cupZ + pocketFloor + e * 95;
+    parts.spring.scale.z = (springLen - push) / springLen;
+    parts.lid.position.z = e * 45;
+    for (const g of parts.guides) { const a = g.rotation.z; g.position.set(Math.cos(a) * e * 40, Math.sin(a) * e * 40, 0); }
+    for (const m of mats) m.clippingPlanes = ui.cut.checked ? [clip] : [];
+    routeCable(parts.cup.position.z, sensor.position.z);
+    wires.visible = ui.cab.checked;
+  }
+  for (const el of [ui.cyl, ui.cut, ui.exp, ui.show, ui.see, ui.cab]) el.addEventListener("input", () => update(false));
+  document.getElementById("vreset").addEventListener("click", home);
+
+  const size = () => { const w = box.clientWidth, hgt = box.clientHeight; renderer.setSize(w, hgt, false); renderer.domElement.style.width = "100%"; renderer.domElement.style.height = "100%"; camera.aspect = w / hgt; camera.updateProjectionMatrix(); };
+  const ro = new ResizeObserver(size); ro.observe(box); size();
+  (function tick() {
+    if (e !== eGoal) { e += Math.sign(eGoal - e) * 0.05; if (Math.abs(e - eGoal) < 0.05) e = eGoal; update(false); }
+    controls.update(); renderer.render(scene, camera); requestAnimationFrame(tick);
+  })();
+}
+</script>
+</body>
+</html>

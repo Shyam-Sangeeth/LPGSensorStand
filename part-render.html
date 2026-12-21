@@ -1,0 +1,29 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:transparent}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script></head>
+<body><script type="module">
+// Renders one STL from stl/ in its PETG colour, standing as it prints, on a transparent background.
+import * as THREE from "three";
+import { STLLoader } from "three/addons/loaders/STLLoader.js";
+const q = new URLSearchParams(location.search), W = 480, H = 360;
+const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+r.setPixelRatio(2); r.setSize(W, H); r.setClearColor(0x000000, 0); document.body.appendChild(r.domElement);
+r.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f96, 1.6));
+const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(-1.2, -2, 3); scene.add(key);
+const fill = new THREE.DirectionalLight(0xffffff, 0.7); fill.position.set(2, 1, 1.5); scene.add(fill);
+new STLLoader().load(`stl/${q.get("part")}.stl`, (g) => {
+  g.computeVertexNormals(); g.computeBoundingBox();
+  const bb = g.boundingBox, c = bb.getCenter(new THREE.Vector3()); g.translate(-c.x, -c.y, -bb.min.z);
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: new THREE.Color("#" + q.get("color")), roughness: 0.55, metalness: 0.0 }));
+  scene.add(m);
+  // soft contact shadow: a dark ellipse under the part
+  const s = new THREE.Mesh(new THREE.CircleGeometry(1, 48), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.12 }));
+  const sz = bb.getSize(new THREE.Vector3()); s.scale.set(sz.x * 0.62, sz.y * 0.62, 1); s.position.z = -0.05; scene.add(s);
+  const R = sz.length() / 2, cam = new THREE.PerspectiveCamera(30, W / H, 0.1, 5000);
+  const dir = new THREE.Vector3(0.75, -1.25, 0.95).normalize(); cam.up.set(0, 0, 1);
+  const target = new THREE.Vector3(0, 0, sz.z * 0.42);
+  cam.position.copy(target).addScaledVector(dir, R / Math.sin(THREE.MathUtils.degToRad(30 / 2)) * 1.05); cam.lookAt(target);
+  r.render(scene, cam); window.__done = true;
+});
+</script></body></html>

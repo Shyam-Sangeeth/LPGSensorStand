@@ -1,0 +1,21 @@
+LPG level sensor stand: parts to print
+Every file is already turned the right way up for printing. PETG is best; PLA works indoors.
+
+Ultrasonic stand
+  sleeve.stl           x1   flange down
+  spring_housing.stl   x1   floor down; supports from the build plate under the flange only
+  cup.stl              x1
+  guide_block.stl      x4   made for a 300 mm foot ring
+
+Electronics box, for the PCB, 149.8 x 58.8 mm
+  The board and the lid clip in; only the bracket is screwed.
+  box_pcb.stl          x1   upright, standing on its plate; supports from the bed under the floor
+  lid_pcb.stl          x1   top face down
+  bracket_pcb.stl      x1   groove up
+
+Weighing (load-cell feet)
+  cell_holder.stl      x4   drawn for 34 x 34 x 7.8 mm cells: check yours first
+  cell_foot.stl        x4   14 mm tall
+
+Not printed: 4 MDF spacers, 60 x 60 mm, cut from the board's 17 mm offcuts.
+Buy: IMPRINT compression spring, 1.2 mm wire, 12 mm OD, 52 mm long (pack of 2; one is used). It must squash flat to under 20 mm.

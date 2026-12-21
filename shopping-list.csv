@@ -1,0 +1,36 @@
+group,num,item,qty,link,note
+On the PCB,1,"PCB, made from lpg-sensor-gerbers.zip",5 (the minimum),https://robu.in/product/online-pcb-manufacturing-service/,"robu's PCB service: the settings are in Ordering from robu, below"
+On the PCB,2,"HLK-5M03, 230 V AC to 3.3 V, 5 W",1,https://robu.in/product/hlk-5m03-3-3v-5w-switch-power-supply-module/,U1
+On the PCB,3,Varistor 10D561K,1,http://robu.in/product/mov-10d561ktr-bourns-925v-460v-350v-560v-plugin-varistors-rohs/,RV1
+On the PCB,4,Fuse clip for 5 × 20 mm fuses,2,https://robu.in/product/520mm-0-3mm-fuse-holder-clip-5-08mm-interval/,sold singly
+On the PCB,5,"Glass fuse 5 × 20 mm, 1 A",1 and spares,https://robu.in/product/50pcs-05a-20a-520mm-glass-fuse-kit/,"F1: a T1A slow-blow if you can find one; this kit was out of stock on 22 Dec 2026"
+On the PCB,6,"Screw terminal, 2-pin, 5.08 mm pitch",1,https://robu.in/product/kf301-2-pin-5-08mm-pitch-plug-in-screw-terminal-block-connector-pack-of-5/,J2; sold singly
+On the PCB,7,"Screw terminal, 4-pin, 3.5 mm pitch",1,https://robu.in/product/xy350v-3-50-xinya-4-pin-screw-terminal-block/,J3
+On the PCB,8,"Electrolytic capacitor, 220 µF, 10 V or more, 6.3 mm across",1,,C1
+On the PCB,9,"Ceramic capacitor, 100 nF, 5 mm pitch",1,,C2
+On the PCB,10,"Resistor 4.7 kΩ, ¼ W",2,,R1 and R2
+On the PCB,11,"Resistor 10 kΩ, ¼ W",1,,R3
+On the PCB,12,"Female header 2 × 4, 2.54 mm",1,,the ESP-01's socket
+On the PCB,13,"Female header strip 1 × 40, 2.54 mm",1,,cut a 1 × 6 and a 1 × 4 for the HX711
+On the PCB,14,ESP-01 (ESP8266),1,https://robu.in/product/esp-01-esp8266-serial-wifi-wireless-transceiver-module/,the plain ESP-01 with 1 MB flash; the ESP-01S works the same on this board
+On the PCB,15,HX711 module,1,https://robu.in/product/hx711-weighing-sensor-dual-channel-24-bit-precision-ad-weight-pressure-sensor/,its two pin rows must be 30.48 mm apart: measure when it arrives
+Sensor and cables,16,"DYP-L062MCW ultrasonic sensor, I²C version",1,https://robu.in/product/dyp-l062mcw-v1-0/,
+Sensor and cables,17,JST XH 4-pin plug and socket with cable,1 pack of 5,https://robu.in/product/4-pin-jst-xh-2-54mm-pitch-plug-and-socket-with-cable-5-pcs/,J1 and the sensor's extension
+Sensor and cables,18,1.25 mm 4-pin socket with cable,1,,comes with the sensor; joined to the JST XH cable for the extension
+Sensor and cables,19,"2-core mains cord with plug, 0.75 mm², about 1.5 m",1,,
+Sensor and cables,20,PG7 cable gland,1,https://robu.in/product/polyamide-cable-gland-pg-7/,
+Sensor and cables,21,Heat-shrink tube kit,1,,
+Sensor and cables,22,"USB adapter for the ESP-01, with a programming switch",1,,only to load the software
+Stand,23,"IMPRINT compression spring, 1.2 mm wire, 12 mm outside, 52 mm long",1 pack of 2,https://amzn.in/d/00CmgUKA,one is a spare
+Stand,24,"MDF board, 16 × 16 in (406 mm), 17 mm thick",1,https://www.amazon.in/dp/B0FZCKLMX6,
+Stand,25,Wood screws 4 × 16 mm,18 and spares,,"sleeve 3, spring housing 3, load-cell holders 8, box bracket 4"
+Stand,26,Wood screws 4 × 25 mm,8 and spares,,guide blocks
+Stand,27,"Wood screws 4 × 30 mm, countersunk",8 and spares,,MDF spacers
+Stand,28,M3 × 12 self-tapping screws,2 and spares,,box plate to bracket
+Stand,29,"Printed parts, from robu's 3D printing service",1 set,https://robu.in/product/3d-printing-service1/,"PETG; settings and colours are in Ordering from robu, below"
+Weighing,30,"Load cell, 50 kg half-bridge, 3 wires",4,https://robu.in/product/50kg-half-bridge-experiments-body-scale-load-cell-sensor/,sold singly; the holders are drawn for 34 × 34 × 7.8 mm cells: check yours before printing them
+Weighing,31,"Stick-on rubber bumpers, 20 mm across",4,,under the feet
+To finish it,32,"PU varnish or enamel paint, to seal the MDF",1 small tin,,
+To finish it,33,Wood glue,1,,
+To finish it,34,Silicone grease or Vaseline,1,,for the sensor's face
+To finish it,35,Hot glue sticks or neutral-cure silicone,1,,to fix the sensor in its cup
