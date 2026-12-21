@@ -1,6 +1,6 @@
 # Issues
 
-The issues are on GitHub: https://github.com/Shyam-Sangeeth/lpg-sensor-stand/issues. This file keeps the log from
+The issues are on GitHub: https://github.com/Shyam-Sangeeth/LPGSensorStand/issues. This file keeps the log from
 before the repo existed, with each entry's issue number. New bugs and improvements go straight to GitHub.
 
 ## Clip the PCB and the lid into the box instead of screwing them (enhancement)
@@ -220,7 +220,7 @@ Filed as #14 (closed).
 
 ## Publish the project on GitHub and serve the build guide with GitHub Pages (enhancement)
 
-Repo: Shyam-Sangeeth/lpg-sensor-stand. `publish-pages.sh` builds the `gh-pages` branch from `web/` and the downloads;
-GitHub Pages serves it at https://shyam-sangeeth.github.io/lpg-sensor-stand/. Done on 2026-12-22.
+Repo: Shyam-Sangeeth/LPGSensorStand. `publish-pages.sh` builds the `gh-pages` branch from `web/` and the downloads;
+GitHub Pages serves it at https://shyam-sangeeth.github.io/LPGSensorStand/. Done on 2026-12-22.
 
 Filed as #15 (closed).

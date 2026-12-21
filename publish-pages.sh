@@ -1,6 +1,6 @@
 #!/bin/sh
 # Rebuilds the gh-pages branch from web/ plus the downloads the page links to, and pushes it.
-# GitHub Pages serves that branch at https://shyam-sangeeth.github.io/lpg-sensor-stand/
+# GitHub Pages serves that branch at https://shyam-sangeeth.github.io/LPGSensorStand/
 set -e
 cd "$(dirname "$0")"
 site=$(mktemp -d)

@@ -5,7 +5,7 @@ A stand that measures how much gas is left in a domestic LPG cylinder, two ways:
 cells under the stand's corners weigh the cylinder. An ESP-01 on a small PCB reads both. Nothing goes inside the
 cylinder, and cylinders can be swapped: a spring holds the sensor against whichever one is set on the stand.
 
-**Build guide:** https://shyam-sangeeth.github.io/lpg-sensor-stand/
+**Build guide:** https://shyam-sangeeth.github.io/LPGSensorStand/
 
 The guide has an interactive 3D model of the stand, a cross-section of every printed part, the circuit, a 3D view
 and a layer-by-layer Gerber view of the PCB, a shopping list, and the settings for ordering the printed parts and the
@@ -23,7 +23,7 @@ included, and `?lang=ml` opens it in Malayalam.
 | `web/` | The build guide page and the files it loads (3D models, part previews, `ml.json` with the Malayalam). `publish-pages.sh` copies it, with the downloads, to the `gh-pages` branch that GitHub Pages serves. |
 | `translate/` | Scripts that list the page's text for translating, check `ml.json` against it, and check that Malayalam drawing labels still fit. See its README. |
 | `*.py` in the root | Scripts that draw the page's diagrams and sections from the design's numbers. |
-| `firmware/` | A first ESP-01 sketch. The software side of the guide isn't written yet ([#7](https://github.com/Shyam-Sangeeth/lpg-sensor-stand/issues/7)). |
+| `firmware/` | A first ESP-01 sketch. The software side of the guide isn't written yet ([#7](https://github.com/Shyam-Sangeeth/LPGSensorStand/issues/7)). |
 
 ## Status
 

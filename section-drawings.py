@@ -1,9 +1,9 @@
 # Builds dimensioned cross-section drawings from OpenSCAD's exact 2D cuts (preview/section/svg/*.svg).
 # SVG coordinates are millimetres with y = -z (z = 0 at the board's top).
-import re, sys
-D = r"D:\AI\Projects\lpg-sensor-stand\preview\section\svg"
+import re, sys, os
+D = os.path.join(os.path.dirname(os.path.abspath(__file__)), "preview", "section", "svg")
 def path(n):
-    s = open(f"{D}\\{n}.svg", encoding="utf-8").read()
+    s = open(os.path.join(D, f"{n}.svg"), encoding="utf-8").read()
     return re.search(r'<path d="(.*?)"', s, re.S).group(1).replace("\n", " ")
 
 # model values (lpg-stand.scad): A = 269.1, your B = 17; it takes B from 5 to 27
