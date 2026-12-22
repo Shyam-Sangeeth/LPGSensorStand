@@ -20,6 +20,7 @@ included, and `?lang=ml` opens it in Malayalam.
 | `stl/` | Every printed part, already turned the way it prints, and `PRINT-LIST.txt`. Also zipped as `lpg-stand-stl.zip`. |
 | `pcb/` | The KiCad 10 board (`lpg-sensor.kicad_pcb`), its Gerber zip, the 1:1 check sheet and the parts list (`BOM.csv`). |
 | `pcb/place.py`, `pcb/build.py` | Scripts that place the parts and route the board in KiCad's Python. |
+| `pcb/export.sh` | Builds the board, checks it (`drc.sh`) and exports the Gerber zip, check sheet, layer drawings and renders. It stops if the check fails or the Gerbers have no copper pour. |
 | `web/` | The build guide page and the files it loads (3D models, part previews, `ml.json` with the Malayalam). `publish-pages.sh` copies it, with the downloads, to the `gh-pages` branch that GitHub Pages serves. |
 | `translate/` | Scripts that list the page's text for translating, check `ml.json` against it, and check that Malayalam drawing labels still fit. See its README. |
 | `*.py` in the root | Scripts that draw the page's diagrams and sections from the design's numbers. |

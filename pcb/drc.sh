@@ -1,13 +1,9 @@
+#!/bin/sh
+# Builds the board, then checks the saved file exactly as it is. Don't add --refill-zones: it fills the pours in memory
+# only, which once hid that the saved board and its Gerbers had none. Stops with an error if anything is wrong.
+set -e
+cd "$(dirname "$0")"
 K="/c/Users/shyam/AppData/Local/Programs/KiCad/10.0"
-KICAD_SHARE="$(cygpath -w "$K/share/kicad")" "$K/bin/python.exe" build.py 2>&1 | tail -2 && "$K/bin/kicad-cli.exe" pcb drc --format json --refill-zones -o drc.json lpg-sensor.kicad_pcb >/dev/null 2>&1
-python - <<'PY'
-import json
-from collections import Counter
-d=json.load(open('drc.json'))
-V=d.get('violations',[]); U=d.get('unconnected_items',[])
-print('violations',len(V),'unconnected',len(U)); print(Counter((v['severity'],v['type']) for v in V))
-for v in V:
-    if v['type'] not in ('silk_overlap',) or len(V)<15:
-        print(v['severity'][:4],v['type'],'|',v['description'][:80],'|',[(i['description'][:45], round(i['pos']['x'],2), round(i['pos']['y'],2)) for i in v['items']])
-for v in U: print('UNCONN',[(i['description'][:50], round(i['pos']['x'],2), round(i['pos']['y'],2)) for i in v['items']])
-PY
+KICAD_SHARE="$(cygpath -w "$K/share/kicad")" "$K/bin/python.exe" build.py 2>&1 | tail -1
+"$K/bin/kicad-cli.exe" pcb drc --severity-all --exit-code-violations -o drc.txt lpg-sensor.kicad_pcb || { cat drc.txt; exit 1; }
+rm -f drc.txt

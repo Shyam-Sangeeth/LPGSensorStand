@@ -66,6 +66,9 @@ track("HX_SCK", [(106.0, 29.5), (106.0, 36.08), pad("U3B", "3")], SIG, B)
 
 
 # ---- copper pours: +3V3 on top, GND underneath, only on the 3.3 V side ----
+# The pour starts at x = 40 so that its outline alone is over 8 mm from the fuse's second clip (pads end at x = 31.5):
+# the filler here doesn't read the mains rule in lpg-sensor.kicad_dru.
+POUR_X = 40
 def zone(net, layer, prio):
     z = pcbnew.ZONE(b)
     z.SetLayer(layer); z.SetNet(nets[net]); z.SetAssignedPriority(prio)
@@ -73,8 +76,8 @@ def zone(net, layer, prio):
     z.SetThermalReliefGap(mm(0.4)); z.SetThermalReliefSpokeWidth(mm(0.5))
     o = z.Outline(); o.NewOutline()
     x0, x1, d = NOTCH
-    for x, y in [(32, 0.5), (x0 - 0.5, 0.5), (x0 - 0.5, d + 0.5), (x1 + 0.5, d + 0.5), (x1 + 0.5, 0.5),
-                 (W - 0.5, 0.5), (W - 0.5, H - 0.5), (32, H - 0.5)]:
+    for x, y in [(POUR_X, 0.5), (x0 - 0.5, 0.5), (x0 - 0.5, d + 0.5), (x1 + 0.5, d + 0.5), (x1 + 0.5, 0.5),
+                 (W - 0.5, 0.5), (W - 0.5, H - 0.5), (POUR_X, H - 0.5)]:
         o.Append(mm(x), mm(y))
     b.Add(z)
 zone("+3V3", F, 0)
@@ -136,6 +139,7 @@ for item in list(b.GetDrawings()) + list(b.GetFootprints()) + list(b.GetTracks()
     item.Move(shift)
 
 out = "lpg-sensor.kicad_pcb"
+b.BuildConnectivity()                                      # without this the filler drops the whole pour as unconnected islands
 pcbnew.ZONE_FILLER(b).Fill(b.Zones())
 b.Save(out)
 
