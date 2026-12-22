@@ -34,6 +34,7 @@ html = f'''<section class="band" id="circuit">
       <ul class="tips">
         <li><b>Four pins, all used.</b> The ESP-01 has exactly four free pins: GPIO 0 and 2 for the sensor, whose pull-ups R1 and R2 also hold both pins high at power-on, as the ESP-01 needs to start up, and RX and TX for the HX711.</li>
         <li><b>ESP-01 or ESP-01S:</b> either works. The board ties EN to 3.3 V and pulls RST up through R3, which the plain ESP-01 needs and the ESP-01S already has on the module.</li>
+        <li><b>The ESP-01S&rsquo;s blue LED may flicker.</b> On the ESP-01S it sits on GPIO 2, the sensor&rsquo;s SCL, so it can flicker faintly whenever the sensor is read. That&rsquo;s normal, not a fault. Some ESP-01S modules also have their own pull-ups on GPIO 0 and 2; together with R1 and R2 that makes about 3.4 k&Omega;, still inside the sensor&rsquo;s 3&ndash;10 k&Omega;.</li>
         <li><b>C1 and C2 smooth the 3.3 V.</b> The ESP-01 draws short bursts of a few hundred milliamps when Wi-Fi transmits.</li>
         <li><b>3.3 V only.</b> The sensor, the pull-ups and the HX711 all run on the same 3.3 V, so no signal goes above what the ESP-01&rsquo;s pins take.</li>
       </ul>
@@ -56,7 +57,7 @@ html = f'''<section class="band" id="circuit">
       </ul>
     </div>
     <div>
-      <h3 {h3}>Ordering and building</h3>
+      <h3 id="pcb-build" {h3}>Ordering and building</h3>
       <ul class="tips">
         <li><b>Order</b> by uploading <code>lpg-sensor-gerbers.zip</code> to JLCPCB or PCBWay: 2 layers, 1.6 mm, the default options. If the maker asks about slots, it has four plated ones, for the fuse clips.</li>
         <li><b>Mains is kept apart:</b> 8 mm or more from every 230 V track and pad to anything on the 3.3 V side, a rule KiCad checks, and no copper pour in the mains corner.</li>
